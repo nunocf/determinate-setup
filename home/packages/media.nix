@@ -3,11 +3,6 @@
     pngpaste
     imagemagick
     ghostscript
-    tectonic
-    mermaid-cli
-    yt-dlp
-    ffmpeg
-    ollama
     defaultbrowser
   ];
 }

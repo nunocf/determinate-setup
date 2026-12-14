@@ -15,7 +15,6 @@
   alejandraEnabled = pkgs ? alejandra;
   fourmoluEnabled = pkgs ? fourmolu;
   cabalFmtEnabled = true;
-  mixEnabled = true;
   styluaEnabled = pkgs ? stylua;
   rubocopEnabled = pkgs ? rubocop;
   shfmtEnabled = pkgs ? shfmt;
@@ -39,8 +38,7 @@ in {
     formatters_by_ft = {
       nix = optionalFormatter alejandraEnabled "alejandra";
       haskell = optionalFormatter fourmoluEnabled "fourmolu";
-      elixir = optionalFormatter mixEnabled "mix";
-      heex = optionalFormatter mixEnabled "mix";
+      rust = ["rustfmt"];
       cabal = optionalFormatter cabalFmtEnabled "cabal_fmt";
       lua = optionalFormatter styluaEnabled "stylua";
       sql = optionalFormatter pgFormatterEnabled "pg_format";
@@ -128,9 +126,6 @@ in {
         ];
         stdin = true;
       };
-      mix = {
-        cwd = mkLuaInline ''require("conform.util").root_file({ "mix.lock" })'';
-      };
       injected = {
         options = {
           ignore_errors = true;
@@ -189,14 +184,8 @@ in {
         stdin = true;
       };
       cabal_fmt = {
-        command = "sh";
-        args = [
-          "-c"
-          ''
-            exec cabal-fmt --inplace "$FILENAME"
-          ''
-          "sh"
-        ];
+        command = "cabal-fmt";
+        args = ["--inplace" "$FILENAME"];
         cwd = null;
         stdin = false;
       };

@@ -4,7 +4,6 @@
   ...
 }: let
   inherit (lib.hm.dag) entryAfter;
-  dexterPkg = pkgs.callPackage ./nvim/lsp/languages/elixir/dexter.nix {};
 in {
   home.file.".config/nvim/queries/haskell/injections.scm".source = ./nvim/queries/haskell/injections.scm;
   home.file.".config/nvim/queries/nix/injections.scm".source = ./nvim/queries/nix/injections.scm;
@@ -28,7 +27,6 @@ in {
         (import ./nvim/lsp/path-first.nix {inherit pkgs;})
         ./nvim/lsp/commands.lua
         ./nvim/lsp/languages/haskell/config.lua
-        (import ./nvim/lsp/languages/elixir/dexter-lsp.nix {inherit pkgs dexterPkg;})
         # ── Plugin setup ──────────────────────────────────────────────────
         ./nvim/dropbar.lua
         ./nvim/render-markdown.lua
@@ -40,7 +38,6 @@ in {
         (builtins.readFile ./nvim/lsp/languages/haskell/hls-cleanup.lua);
 
       additionalRuntimePaths = ["~/.config/nvim"];
-      extraPackages = [dexterPkg];
 
       startPlugins = [
         pkgs.vimPlugins."dropbar-nvim"

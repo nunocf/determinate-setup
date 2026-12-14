@@ -14,6 +14,8 @@ in
   assert r.networking.hostName == null;
   assert !(work.home.activation ? setDefaultBrowser);
   assert !(personal.home.activation ? setDefaultBrowser);
+  assert personal.programs.nvf.settings.vim.languages.rust.lsp.package == ["rust-analyzer"];
+  assert work.programs.nvf.settings.vim.languages.rust.treesitter.enable;
     pkgs.runCommand "host-boundaries" {nativeBuildInputs = [pkgs.git];} ''
         set -eu
         export HOME="$PWD/home" GIT_CONFIG_NOSYSTEM=1
@@ -23,6 +25,8 @@ in
         for profile in "$personal" "$work"; do
           test ! -e "$profile/bin/codex"
           test ! -e "$profile/bin/codex-acp"
+        test -x "$profile/bin/rustup"
+        test -x "$profile/bin/cabal-fmt"
         done
         test -x "$personal/bin/devenv"
       test -x "$work/bin/devenv"

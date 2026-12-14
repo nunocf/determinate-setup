@@ -5,7 +5,8 @@
     tree-sitter
     nil
     biome
-    nixfmt
+    rustup
+    haskellPackages.cabal-fmt
     fourmolu
     statix
     alejandra

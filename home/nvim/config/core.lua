@@ -116,7 +116,6 @@ local function project_root(bufnr)
 	local markers = {
 		".git",
 		"flake.nix",
-		"mix.exs",
 		"package.json",
 		"tsconfig.json",
 		"Gemfile",

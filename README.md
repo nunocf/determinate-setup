@@ -36,3 +36,5 @@ Use the corresponding explicit target on personal. After bootstrap, `nix-switch`
 ## Editor and project tools
 
 Shared editor modules are under `home/nvim/`. Both hosts install `devenv` and direnv; follow each project's own setup and trust instructions for entering its environment. The standalone Home Manager builder remains available for future hosts; neither current laptop uses it.
+
+Rust uses rustup on both Macs. Install a toolchain once with `rustup default stable`, then run `rustup component add rust-analyzer rustfmt`. Projects can override the toolchain. Neovim resolves rust-analyzer from the active environment, so project shells can supply their own.

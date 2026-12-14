@@ -9,9 +9,6 @@
     # ── Languages ─────────────────────────────────────────────────────────
     nix
     haskell
-    elixir
-    heex
-    eex
     sql
     lua
     bash
