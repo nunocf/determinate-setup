@@ -28,7 +28,6 @@
       # other
       "1password"
       "protonvpn"
-      "arc"
     ];
     brews = [
     ];

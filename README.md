@@ -26,6 +26,8 @@ Use the corresponding explicit target on personal. After bootstrap, `nix-switch`
 
 ## Rivero first login
 
+- Clone this repository to `~/.config/nix` before running the Rivero cache onboarding script: the script creates files in that same directory. Run the original, unredacted script only on the work Mac. Keep it outside the repository; it contains a personal token. Never add `nix.conf` or `netrc` to Git or Nix-managed files. The root `.gitignore` protects those generated files from accidental staging, not from force-adding or exposing an already tracked file.
+- The Rivero cache is separate from this configuration and may need daemon-side trust and credentials. A successful cache reachability test alone does not prove that daemon builds use it. If project builds miss the cache, ask Rivero infrastructure for its approved Determinate Nix setup; do not grant `trusted-users` access or copy credentials into the Nix store without their guidance. Renew the token before it expires.
 - Leave Dia and Spotlight as configured. Open kitty once and use **Options > Keep in Dock**. Check Managed Software Center for BetterDisplay before using an IT-approved standalone installer.
 - Confirm the company GitLab domain. Generate a dedicated key at `~/.ssh/id_ed25519_rivero` and register only its public key with GitLab. GitHub uses a separate key. Run `glab auth login` for the company host.
 - The default commit email is the work address. Personal projects belong under `~/src/personal/`; that directory and the config checkout at `~/.config/nix` use the personal email. Verify with `git var GIT_AUTHOR_IDENT`. Adding a personal remote never changes the author.
@@ -33,4 +35,4 @@ Use the corresponding explicit target on personal. After bootstrap, `nix-switch`
 
 ## Editor and project tools
 
-Shared editor modules are under `home/nvim/`. Project-specific tools can come from dev shells. The standalone Home Manager builder remains available for future hosts; neither current laptop uses it.
+Shared editor modules are under `home/nvim/`. Both hosts install `devenv` and direnv; follow each project's own setup and trust instructions for entering its environment. The standalone Home Manager builder remains available for future hosts; neither current laptop uses it.

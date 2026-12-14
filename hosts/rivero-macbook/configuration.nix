@@ -4,7 +4,7 @@
   ...
 }: {
   home-manager.users.${primaryUser} = {
-    home.packages = [pkgs.glab];
+    home.packages = [pkgs.glab pkgs.devenv];
     programs.git.includes = map (condition: {
       inherit condition;
       contents.user.email = "nunogcferreira@gmail.com";
