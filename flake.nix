@@ -18,6 +18,11 @@
     # pinned to the commit we know builds — update deliberately, not on nix flake update
     nvf.url = "github:notashelf/nvf/8265ea062b4c37dc1b9846ec83bb8c9615048ef1";
     nvf.inputs.nixpkgs.follows = "nixpkgs";
+
+    # devenv CLI pinned to the Venko monorepo's modules version (require_version: true
+    # in its devenv.yaml). Bump the tag when the team bumps theirs. No nixpkgs follows,
+    # so the build stays a cache hit on devenv.cachix.org.
+    devenv.url = "github:cachix/devenv/v2.4.0";
   };
 
   outputs = {
