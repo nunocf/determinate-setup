@@ -1,5 +1,7 @@
 {
   config,
+  pkgs,
+  lib,
   primaryUser,
   ...
 }: let
@@ -20,6 +22,11 @@ in {
 
   programs.home-manager.enable = true;
   manual.manpages.enable = false;
+
+  targets.darwin = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    linkApps.enable = false;
+    copyApps.enable = true;
+  };
 
   home = {
     username = primaryUser;

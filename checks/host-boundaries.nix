@@ -14,6 +14,8 @@ in
   assert r.networking.hostName == null;
   assert !(work.home.activation ? setDefaultBrowser);
   assert !(personal.home.activation ? setDefaultBrowser);
+  assert personal.targets.darwin.copyApps.enable && !personal.targets.darwin.linkApps.enable;
+  assert work.targets.darwin.copyApps.enable && !work.targets.darwin.linkApps.enable;
   assert personal.programs.nvf.settings.vim.languages.rust.lsp.package == ["rust-analyzer"];
   assert work.programs.nvf.settings.vim.languages.rust.treesitter.enable;
     pkgs.runCommand "host-boundaries" {nativeBuildInputs = [pkgs.git];} ''
