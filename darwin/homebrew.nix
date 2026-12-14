@@ -4,8 +4,8 @@
 
     onActivation = {
       autoUpdate = false;
-      upgrade = true;
-      cleanup = "zap";
+      upgrade = false;
+      cleanup = "none";
     };
 
     caskArgs.no_quarantine = true;

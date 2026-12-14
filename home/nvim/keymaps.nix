@@ -744,52 +744,10 @@
     noremap = true;
   }
   {
-    key = "<leader>ac";
-    mode = "n";
-    silent = true;
-    action = "<cmd>CodeCompanionChat Toggle<CR>";
-    desc = "CodeCompanion chat";
-  }
-  {
-    key = "<leader>ae";
-    mode = "n";
-    silent = true;
-    action = "<cmd>lua require('edgy').toggle('right')<CR>";
-    desc = "Toggle AI sidebar";
-  }
-  {
-    key = "<leader>ab";
-    mode = "n";
-    silent = true;
-    action = "<cmd>CodeCompanionChat #{buffer}<CR>";
-    desc = "Chat with buffer";
-  }
-  {
-    key = "<leader>aa";
-    mode = "n";
-    silent = true;
-    action = "<cmd>CodeCompanionActions<CR>";
-    desc = "CodeCompanion actions";
-  }
-  {
-    key = "<leader>ai";
-    mode = ["n" "v"];
-    silent = true;
-    action = "<cmd>CodeCompanion<CR>";
-    desc = "CodeCompanion inline";
-  }
-  {
     key = "<leader>ap";
     mode = ["n" "i"];
     silent = true;
     action = "<cmd>PasteImage<CR>";
     desc = "Paste image from clipboard";
-  }
-  {
-    key = "<leader>at";
-    mode = "n";
-    silent = true;
-    action = "<cmd>lua toggle_codex()<CR>";
-    desc = "Codex terminal";
   }
 ]

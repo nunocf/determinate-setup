@@ -9,10 +9,12 @@
       ls = "ls --color=auto -F";
       la = "ls -la";
       ".." = "cd ..";
-      hm-switch = "home-manager switch --flake ~/.config/nix";
+    }
+    // lib.optionalAttrs (!machine.managesSystem) {
+      hm-switch = "home-manager switch --flake ~/.config/nix#${machine.homeConfigurationName}";
     }
     // lib.optionalAttrs machine.managesSystem {
-      "nix-switch" = "cd ~/.config/nix && nix flake check && sudo darwin-rebuild switch --flake ~/.config/nix";
+      "nix-switch" = "cd ~/.config/nix && nix flake check && sudo darwin-rebuild switch --flake ~/.config/nix#${machine.homeConfigurationName}";
     };
 in {
   programs.zsh = {

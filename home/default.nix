@@ -20,11 +20,6 @@ in {
     ./ssh.nix
   ];
 
-  # Shared nixpkgs fixes (see lib/overlays.nix). Honored here for standalone
-  # home-manager (work-macbook); my-macbook applies the same set at the
-  # darwin system level since useGlobalPkgs ignores this option.
-  nixpkgs.overlays = lib.mkIf (! machine.managesSystem) (import ../lib/overlays.nix);
-
   programs.home-manager.enable = true;
   manual.manpages.enable = false;
 

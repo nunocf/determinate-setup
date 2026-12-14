@@ -2,7 +2,6 @@
   inherit (nixpkgs) lib;
 
   unfreePackageNames = [
-    "claude-code"
     "graphite-cli"
   ];
 

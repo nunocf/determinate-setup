@@ -5,6 +5,6 @@
   gitEmail = "nunogcferreira@gmail.com";
   gitName = "nunocf";
   githubUser = "nunocf";
-  manageSshConfig = true;
+  personal = true;
   managesSystem = true;
 }

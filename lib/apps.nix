@@ -20,19 +20,19 @@ in rec {
     nix build "$flake_ref#darwinConfigurations.my-macbook.system" --no-link
   '';
 
-  build-work = mkApp "nix-config-build-work" "Build the work Home Manager activation package without switching." ''
+  build-work = mkApp "nix-config-build-work" "Build the Rivero nix-darwin system without switching." ''
     flake_ref="''${NIX_CONFIG_FLAKE:-$HOME/.config/nix}"
-    nix build "$flake_ref#homeConfigurations.work-macbook.activationPackage" --no-link
+    nix build "$flake_ref#darwinConfigurations.rivero-macbook.system" --no-link
   '';
 
   switch-personal = mkApp "nix-config-switch-personal" "Switch the personal nix-darwin system." ''
     flake_ref="''${NIX_CONFIG_FLAKE:-$HOME/.config/nix}"
-    darwin-rebuild switch --flake "$flake_ref#my-macbook"
+    sudo darwin-rebuild switch --flake "$flake_ref#my-macbook"
   '';
 
-  switch-work = mkApp "nix-config-switch-work" "Switch the work Home Manager profile." ''
+  switch-work = mkApp "nix-config-switch-work" "Switch the Rivero nix-darwin system." ''
     flake_ref="''${NIX_CONFIG_FLAKE:-$HOME/.config/nix}"
-    home-manager switch --flake "$flake_ref#work-macbook"
+    sudo darwin-rebuild switch --flake "$flake_ref#rivero-macbook"
   '';
 
   default = check;

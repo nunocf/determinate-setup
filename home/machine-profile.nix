@@ -44,10 +44,12 @@ in {
       description = "Name of the Home Manager configuration backing this machine.";
     };
 
-    manageSshConfig = mkOption {
-      type = types.bool;
-      default = true;
-      description = "Whether home-manager owns ~/.ssh/config directly. Set false on machines where an external tool (e.g. pd-aws/pd-ssh) owns ~/.ssh/config; nix then writes only an include fragment at ~/.ssh/config.d/nix.";
+    personal = lib.mkEnableOption "personal-only configuration";
+
+    gitlabHost = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = "GitLab host using the dedicated work SSH key.";
     };
 
     managesSystem = mkOption {

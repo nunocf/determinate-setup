@@ -10,7 +10,6 @@
       "path"
       "snippets"
       "buffer"
-      "codecompanion"
     ];
 
     completion = {

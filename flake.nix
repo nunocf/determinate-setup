@@ -4,9 +4,6 @@
   inputs = {
     # stable channel — tested, less likely to break on macOS
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-    # unstable for packages not yet in stable or needing newer versions
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-
     # manages configs
     home-manager.url = "github:nix-community/home-manager/release-26.05";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
@@ -15,31 +12,20 @@
     darwin.url = "github:lnl7/nix-darwin";
     darwin.inputs.nixpkgs.follows = "nixpkgs";
 
-    # declarative homebrew management (will probably be removed in favour of homebrew-hm)
+    # Homebrew is managed on the personal Mac only.
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
 
     # pinned to the commit we know builds — update deliberately, not on nix flake update
     nvf.url = "github:notashelf/nvf/8265ea062b4c37dc1b9846ec83bb8c9615048ef1";
     nvf.inputs.nixpkgs.follows = "nixpkgs";
-
-    # homebrew via home-manager
-    homebrew-hm = {
-      url = "github:koalalorenzo/home-manager-brew";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # no releases — tracking HEAD is intentional, it auto-updates the claude binary hourly
-    claude-code.url = "github:sadjow/claude-code-nix";
   };
 
   outputs = {
     self,
     darwin,
     nixpkgs,
-    nixpkgs-unstable,
     home-manager,
-    homebrew-hm,
     nvf,
-    claude-code,
     ...
   } @ inputs: let
     inherit (nixpkgs) lib;
@@ -52,7 +38,7 @@
       inherit darwin inputs nvf self unfreePackageNames;
     };
     mkHomeHost = import ./lib/mk-home-host.nix {
-      inherit home-manager homebrew-hm inputs mkPkgs nvf self;
+      inherit home-manager inputs mkPkgs nvf self;
     };
 
     hostsOfType = type: lib.filterAttrs (_: host: host.type == type) hosts;
@@ -90,7 +76,13 @@
       (import ./checks/treesitter-injections.nix {
         pkgs = mkPkgs system;
       })
-      // hostBuildChecksFor system);
+      // hostBuildChecksFor system
+      // lib.optionalAttrs (system == "aarch64-darwin") {
+        host-boundaries = import ./checks/host-boundaries.nix {
+          pkgs = mkPkgs system;
+          inherit (self) darwinConfigurations;
+        };
+      });
 
     devShells = forAllSystems (system:
       import ./lib/dev-shells.nix {

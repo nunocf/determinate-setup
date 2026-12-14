@@ -1,6 +1,5 @@
 {
   home-manager,
-  homebrew-hm,
   inputs,
   mkPkgs,
   nvf,
@@ -20,19 +19,14 @@ in
 
     modules =
       [
+        nvf.homeManagerModules.default
         ../home
         {my.machine = machineSettings;}
       ]
-      ++ (host.modules or [])
-      ++ (
-        if host.homebrewHm or false
-        then [homebrew-hm.homeManagerModules.default]
-        else []
-      );
+      ++ (host.modules or []);
 
     extraSpecialArgs = {
       inherit inputs nvf self;
-      inherit (inputs) claude-code;
       inherit (host) primaryUser;
     };
   }

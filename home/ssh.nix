@@ -17,7 +17,8 @@
   # referenced from the personal branch below.
   wineStoreHost = ''
     Host wine-store-prod
-        HostName sede.gingeroak.pt
+        HostName 100.65.38.84
+        IdentitiesOnly yes
         User root
         IdentityFile ~/.ssh/id_ed25519
         AddKeysToAgent yes
@@ -30,25 +31,19 @@
         AddKeysToAgent yes
   '';
 
-  sharedConfig = lib.concatStringsSep "\n" [githubHost defaults];
-  personalConfig = lib.concatStringsSep "\n" [githubHost wineStoreHost defaults];
-
-  inherit (config.my.machine) manageSshConfig;
+  machine = config.my.machine;
 in {
-  home.file = lib.mkMerge [
-    # Personal machines: nothing external touches ~/.ssh/config, so
-    # home-manager owns the whole file (incl. personal-only hosts).
-    (lib.mkIf manageSshConfig {
-      ".ssh/config".text = personalConfig;
-    })
-
-    # Work machine: external tools (pd-aws / pd-ssh) own ~/.ssh/config, so
-    # home-manager only writes a shared include fragment and never clobbers the
-    # main file. Requires this line in ~/.ssh/config (add once, by hand, near
-    # the top so these settings take precedence):
-    #   Include ~/.ssh/config.d/*
-    (lib.mkIf (! manageSshConfig) {
-      ".ssh/config.d/nix".text = sharedConfig;
-    })
-  ];
+  home.file.".ssh/config".text = lib.concatStringsSep "\n" (
+    [githubHost]
+    ++ lib.optional (machine.gitlabHost != null) ''
+      Host ${machine.gitlabHost}
+          User git
+          IdentityFile ~/.ssh/id_ed25519_rivero
+          IdentitiesOnly yes
+          AddKeysToAgent yes
+          UseKeychain yes
+    ''
+    ++ lib.optional machine.personal wineStoreHost
+    ++ [defaults]
+  );
 }

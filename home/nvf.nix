@@ -1,52 +1,9 @@
 {
-  config,
   pkgs,
   lib,
   ...
 }: let
   inherit (lib.hm.dag) entryAfter;
-  # vectorcode-nvim modules invoke the vectorcode CLI at load time, which makes
-  # nixpkgs' require check fail before the full runtime PATH is available.
-  vectorcode-nvim-lua = pkgs.vimUtils.buildVimPlugin {
-    pname = "vectorcode-nvim";
-    inherit (pkgs.vimPlugins.vectorcode-nvim) version src;
-    sourceRoot = "${pkgs.vimPlugins.vectorcode-nvim.src.name}/plugin";
-    postPatch = ''
-      cp -r ../lua .
-    '';
-    nvimSkipModules = [
-      "vectorcode"
-      "vectorcode.config"
-      "vectorcode.integrations.init"
-      "vectorcode.integrations.lualine"
-      "vectorcode.integrations.codecompanion.init"
-      "vectorcode.integrations.codecompanion.vectorise_tool"
-      "vectorcode.integrations.codecompanion.ls_tool"
-      "vectorcode.integrations.codecompanion.query_tool"
-      "vectorcode.integrations.codecompanion.prompts.init"
-      "vectorcode.integrations.codecompanion.common"
-      "vectorcode.integrations.codecompanion.files_ls_tool"
-      "vectorcode.integrations.codecompanion.files_rm_tool"
-      "vectorcode.integrations.copilotchat"
-      "vectorcode.jobrunner.lsp"
-      "vectorcode.jobrunner.cmd"
-      "vectorcode.cacher.init"
-      "vectorcode.cacher.lsp"
-      "vectorcode.cacher.default"
-      "codecompanion._extensions.vectorcode.init"
-    ];
-  };
-  isWorkMacbook = config.my.machine.homeConfigurationName == "work-macbook";
-  # On the work laptop, bake the exact claude binary path in at eval time so
-  # toggle_codex() never falls back to codex (which would hit the OpenAI API
-  # and be blocked by Cloudflare Zero Trust).
-  aiCmdLua = pkgs.writeText "nvf-ai-cmd.lua" (
-    if isWorkMacbook
-    then ''
-      vim.g.ai_override_cmd = "${pkgs.claude-code}/bin/claude"
-    ''
-    else ""
-  );
   dexterPkg = pkgs.callPackage ./nvim/lsp/languages/elixir/dexter.nix {};
 in {
   home.file.".config/nvim/queries/haskell/injections.scm".source = ./nvim/queries/haskell/injections.scm;
@@ -62,7 +19,6 @@ in {
       };
 
       extraLuaFiles = [
-        aiCmdLua
         # ── Core editor config ─────────────────────────────────────────────
         ./nvim/config/core.lua
         ./nvim/config/session.lua
@@ -77,8 +33,6 @@ in {
         ./nvim/dropbar.lua
         ./nvim/render-markdown.lua
         ./nvim/img-clip.lua
-        ./nvim/edgy.lua
-        ./nvim/vectorcode.lua
       ];
 
       luaConfigRC.haskell-tools-cleanup =
@@ -92,9 +46,6 @@ in {
         pkgs.vimPlugins."dropbar-nvim"
         pkgs.vimPlugins.render-markdown-nvim
         pkgs.vimPlugins.img-clip-nvim
-        pkgs.vimPlugins.edgy-nvim
-        vectorcode-nvim-lua
-        pkgs.vimPlugins.codecompanion-history-nvim
       ];
 
       highlight = import ./nvim/highlights.nix;
@@ -153,9 +104,6 @@ in {
 
       git.gitsigns = import ./nvim/gitsigns.nix;
       mini = import ./nvim/mini.nix;
-      assistant.codecompanion-nvim = import ./nvim/code-companion.nix {
-        inherit isWorkMacbook lib;
-      };
     };
   };
 }
