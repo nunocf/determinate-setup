@@ -10,6 +10,7 @@
   # u = utilities/toggles
   # s = surface/ui
   # a = apps/agents
+  # m = markdown
   {
     key = "<leader>qh";
     mode = "n";
@@ -749,5 +750,12 @@
     silent = true;
     action = "<cmd>PasteImage<CR>";
     desc = "Paste image from clipboard";
+  }
+  {
+    key = "<leader>mp";
+    mode = "n";
+    silent = true;
+    action = "<cmd>MarkdownPreviewToggle<CR>";
+    desc = "Markdown preview (browser)";
   }
 ]

@@ -11,5 +11,6 @@
     lazygit
     fd
     delta
+    treemd # markdown navigator: heading tree, file#anchor links, stdin
   ];
 }

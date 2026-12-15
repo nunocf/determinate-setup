@@ -43,6 +43,7 @@ in {
         pkgs.vimPlugins."dropbar-nvim"
         pkgs.vimPlugins.render-markdown-nvim
         pkgs.vimPlugins.img-clip-nvim
+        pkgs.vimPlugins.markdown-preview-nvim
       ];
 
       highlight = import ./nvim/highlights.nix;
