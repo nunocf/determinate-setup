@@ -4,7 +4,7 @@
 // (import ./markdown.nix)
 // (import ./haskell)
 // (import ./ruby.nix)
-// (import ./elixir)
+// (import ./rust.nix)
 // (import ./lua.nix)
 // (import ./html.nix)
 // (import ./css.nix)

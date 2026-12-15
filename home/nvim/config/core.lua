@@ -116,7 +116,6 @@ local function project_root(bufnr)
 	local markers = {
 		".git",
 		"flake.nix",
-		"mix.exs",
 		"package.json",
 		"tsconfig.json",
 		"Gemfile",
@@ -217,87 +216,6 @@ do
 		clear_search_highlight()
 		return "<Esc>"
 	end, { expr = true, desc = "Escape and clear search highlight" })
-end
-
-do
-	local function codecompanion_cmdline(lhs, rhs)
-		vim.cmd.cnoreabbrev(
-			("<expr> %s getcmdtype() == ':' && getcmdline() == '%s' && &filetype == 'codecompanion' ? '%s' : '%s'"):format(
-				lhs,
-				lhs,
-				rhs,
-				lhs
-			)
-		)
-	end
-
-	for _, cmd in ipairs({ "q", "q!", "quit", "quit!", "wq", "wq!", "x", "x!" }) do
-		codecompanion_cmdline(cmd, "CodeCompanionChat Toggle")
-	end
-
-	vim.api.nvim_create_autocmd("FileType", {
-		pattern = "codecompanion",
-		callback = function(args)
-			local name = vim.api.nvim_buf_get_name(args.buf)
-			if name:match("%[CodeCompanion%]") then
-				pcall(vim.api.nvim_buf_set_name, args.buf, "Codex")
-			end
-
-			vim.wo.winbar = " Codex "
-		end,
-	})
-end
-
-do
-	local codex_terminal
-
-	local function toggle_codex()
-		local ok, terminal = pcall(require, "toggleterm.terminal")
-		if not ok then
-			vim.notify("toggleterm is not available", vim.log.levels.ERROR)
-			return
-		end
-
-		if not codex_terminal then
-			-- Work laptop: vim.g.ai_override_cmd is set at nix eval time to the
-			-- exact claude store path, so we never fall through to codex.
-			-- Personal machine: discover at runtime (PATH → nix profile → codex).
-			local ai_cmd = vim.g.ai_override_cmd
-			if not ai_cmd or ai_cmd == "" then
-				ai_cmd = vim.fn.exepath("claude")
-				if ai_cmd == "" then
-					local nix_claude = vim.fn.expand("~/.nix-profile/bin/claude")
-					if vim.fn.executable(nix_claude) == 1 then
-						ai_cmd = nix_claude
-					end
-				end
-				if ai_cmd == "" then
-					ai_cmd = vim.fn.exepath("codex") ~= "" and "codex" or nil
-				end
-			end
-			if not ai_cmd then
-				vim.notify("No AI CLI found (claude or codex)", vim.log.levels.ERROR)
-				return
-			end
-			codex_terminal = terminal.Terminal:new({
-				cmd = ai_cmd,
-				direction = "vertical",
-				size = 80,
-				hidden = true,
-				close_on_exit = false,
-				on_open = function()
-					vim.cmd.startinsert()
-				end,
-				on_close = function()
-					vim.cmd.stopinsert()
-				end,
-			})
-		end
-
-		codex_terminal:toggle()
-	end
-
-	_G.toggle_codex = toggle_codex
 end
 
 -- Highlight the word under cursor differently from other CursorWord matches.

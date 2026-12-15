@@ -1,5 +1,5 @@
 {
-  pkgs,
+  nvf,
   inputs,
   lib,
   self,
@@ -9,10 +9,7 @@
   ...
 }: {
   imports = [
-    ./homebrew.nix
-    ./settings.nix
     inputs.home-manager.darwinModules.home-manager
-    inputs.nix-homebrew.darwinModules.nix-homebrew
   ];
 
   # nix config
@@ -31,18 +28,7 @@
   nixpkgs.config.allowUnfreePredicate = pkg:
     builtins.elem (lib.getName pkg) unfreePackageNames;
 
-  # Shared nixpkgs fixes (see lib/overlays.nix). Applied at the system level
-  # because home-manager.useGlobalPkgs ignores home-manager's nixpkgs.overlays.
-  nixpkgs.overlays = import ../lib/overlays.nix;
-
   documentation.enable = false;
-
-  # homebrew installation manager
-  nix-homebrew = {
-    user = primaryUser;
-    enable = true;
-    autoMigrate = true;
-  };
 
   # home-manager config
   home-manager = {
@@ -50,6 +36,7 @@
     useUserPackages = true;
     users.${primaryUser} = {
       imports = [
+        nvf.homeManagerModules.default
         ../home
         {my.machine = machineSettings;}
       ];
@@ -61,19 +48,8 @@
 
   # macOS-specific settings
   system.primaryUser = primaryUser;
-  users.users.${primaryUser} = {
-    home = "/Users/${primaryUser}";
-    shell = pkgs.zsh;
-  };
-  environment = {
-    systemPackages = [
-      pkgs.kitty
-      pkgs.direnv
-      pkgs.nix-direnv
-    ];
-    systemPath = [
-      "/opt/homebrew/bin"
-    ];
-    pathsToLink = ["/Applications"];
-  };
+  system.stateVersion = 6;
+  system.configurationRevision = self.rev or self.dirtyRev or null;
+  users.users.${primaryUser}.home = "/Users/${primaryUser}";
+  environment.pathsToLink = ["/Applications"];
 }

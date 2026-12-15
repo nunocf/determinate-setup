@@ -1,8 +1,8 @@
 {
   config,
   pkgs,
-  primaryUser,
   lib,
+  primaryUser,
   ...
 }: let
   machine = config.my.machine;
@@ -20,13 +20,13 @@ in {
     ./ssh.nix
   ];
 
-  # Shared nixpkgs fixes (see lib/overlays.nix). Honored here for standalone
-  # home-manager (work-macbook); my-macbook applies the same set at the
-  # darwin system level since useGlobalPkgs ignores this option.
-  nixpkgs.overlays = lib.mkIf (! machine.managesSystem) (import ../lib/overlays.nix);
-
   programs.home-manager.enable = true;
   manual.manpages.enable = false;
+
+  targets.darwin = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    linkApps.enable = false;
+    copyApps.enable = true;
+  };
 
   home = {
     username = primaryUser;
@@ -44,12 +44,4 @@ in {
     # create .hushlogin file to suppress login messages
     file.".hushlogin".text = "";
   };
-
-  home.activation = lib.mkMerge [
-    (lib.mkIf (machine.enableDefaultBrowserActivation && machine.browserApp != null) {
-      setDefaultBrowser = lib.hm.dag.entryAfter ["writeBoundary"] ''
-        /usr/bin/open -a "${machine.browserApp}" --args --make-default-browser
-      '';
-    })
-  ];
 }

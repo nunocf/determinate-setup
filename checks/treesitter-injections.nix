@@ -6,7 +6,7 @@
       set -euo pipefail
 
       mkdir -p parser
-      ln -s ${pkgs.vimPlugins.nvim-treesitter.builtGrammars.nix}/parser/nix.so parser/nix.so
+      ln -s ${pkgs.vimPlugins.nvim-treesitter.builtGrammars.nix}/parser parser/nix.so
 
       cat > check.lua <<'LUA'
       vim.opt.runtimepath = {
@@ -20,7 +20,7 @@
       )
       local query = vim.treesitter.query.parse("nix", query_text)
 
-      vim.cmd("edit ${../home/nvf.nix}")
+      vim.cmd("edit ${./fixtures/injections.nix}")
       vim.bo.filetype = "nix"
 
       local parser = vim.treesitter.get_parser(0, "nix")
@@ -48,7 +48,7 @@
       assert(saw_written_lua, "missing Lua injection for writeText")
       LUA
 
-      nvim --headless -u NONE -i NONE --cmd 'set noswapfile' -S check.lua +qall!
+      nvim --headless -u NONE -i NONE --cmd 'set noswapfile' -l check.lua
       touch "$out"
     '';
 
@@ -59,8 +59,8 @@
       set -euo pipefail
 
       mkdir -p parser
-      ln -s ${pkgs.vimPlugins.nvim-treesitter.builtGrammars.haskell}/parser/haskell.so parser/haskell.so
-      ln -s ${pkgs.vimPlugins.nvim-treesitter.builtGrammars.sql}/parser/sql.so parser/sql.so
+      ln -s ${pkgs.vimPlugins.nvim-treesitter.builtGrammars.haskell}/parser parser/haskell.so
+      ln -s ${pkgs.vimPlugins.nvim-treesitter.builtGrammars.sql}/parser parser/sql.so
 
       cat > check.lua <<'LUA'
       vim.opt.runtimepath = {
@@ -121,7 +121,7 @@
       assert(saw_singleton, "missing SQL injection for TH.singletonStatement")
       LUA
 
-      nvim --headless -u NONE -i NONE --cmd 'set noswapfile' -S check.lua +qall!
+      nvim --headless -u NONE -i NONE --cmd 'set noswapfile' -l check.lua
       touch "$out"
     '';
 }

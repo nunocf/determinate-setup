@@ -21,7 +21,7 @@ in [
   # Enable spell for code filetypes (catches typos in comments/strings)
   {
     event = ["FileType"];
-    pattern = ["bash" "css" "elixir" "haskell" "heex" "html" "javascript" "javascriptreact" "jsonc" "lua" "nix" "ruby" "scss" "sh" "tsx" "typescript" "typescriptreact" "yaml"];
+    pattern = ["bash" "css" "haskell" "html" "javascript" "javascriptreact" "jsonc" "lua" "nix" "ruby" "rust" "scss" "sh" "tsx" "typescript" "typescriptreact" "yaml"];
     callback = mkLuaInline ''
       function()
       	if vim.bo.buftype ~= "" then

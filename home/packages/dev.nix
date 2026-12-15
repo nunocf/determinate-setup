@@ -1,12 +1,12 @@
 {pkgs, ...}: {
   home.packages = with pkgs; [
-    vectorcode
     nodejs
     openssl
     tree-sitter
     nil
     biome
-    nixfmt
+    rustup
+    haskellPackages.cabal-fmt
     fourmolu
     statix
     alejandra

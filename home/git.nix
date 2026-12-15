@@ -73,7 +73,6 @@ in {
       column.ui = "auto";
 
       # Performance
-      core.fsmonitor = true;
       core.untrackedCache = true;
 
       # Safety
