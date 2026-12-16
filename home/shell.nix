@@ -1,21 +1,6 @@
-{
-  config,
-  lib,
-  ...
-}: let
+{config, ...}: let
   machine = config.my.machine;
-  aliasSet =
-    {
-      ls = "ls --color=auto -F";
-      la = "ls -la";
-      ".." = "cd ..";
-    }
-    // lib.optionalAttrs (!machine.managesSystem) {
-      hm-switch = "home-manager switch --flake ~/.config/nix#${machine.homeConfigurationName}";
-    }
-    // lib.optionalAttrs machine.managesSystem {
-      "nix-switch" = "cd ~/.config/nix && nix flake check && sudo darwin-rebuild switch --flake ~/.config/nix#${machine.homeConfigurationName}";
-    };
+  flake = "${config.home.homeDirectory}/.config/nix";
 in {
   programs.zsh = {
     enable = true;
@@ -33,13 +18,31 @@ in {
       append = true;
     };
 
-    shellAliases = aliasSet;
+    # ls/la/ll come from eza (home/cli.nix).
+    shellAliases = {
+      ".." = "cd ..";
+      # nh shows a package diff before switching; run nix-check before committing.
+      nix-switch = "nh darwin switch -H ${machine.flakeHost}";
+      nix-check = "nix flake check ${flake}";
+    };
 
     initContent = ''
-      export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
-      export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-      export FZF_DEFAULT_OPTS='--height 60% --layout=reverse --border=rounded --preview-window=right,60%,border-left --color=fg:#d3c6aa,bg:-1,hl:#a7c080,fg+:#d3c6aa,bg+:#2f383e,hl+:#83c092,info:#7fbbb3,prompt:#e69875,pointer:#e67e80,marker:#dbbc7f,spinner:#a7c080,header:#7a8478,border:#7a8478,gutter:-1'
+      # cd to the root of the current git repository
+      cdroot() {
+        local root
+        root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+          echo "Not in a git repository" >&2
+          return 1
+        }
+        cd "$root"
+      }
     '';
+  };
+
+  # NH_FLAKE points nh at this checkout.
+  programs.nh = {
+    enable = true;
+    inherit flake;
   };
 
   programs.starship = {
@@ -61,7 +64,7 @@ in {
         read_only = " 󰌾";
       };
       git_branch = {
-        symbol = " ";
+        symbol = " ";
         style = "bold green";
       };
       git_status = {

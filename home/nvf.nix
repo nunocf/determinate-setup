@@ -4,6 +4,7 @@
   ...
 }: let
   inherit (lib.hm.dag) entryAfter;
+  theme = import ../lib/theme.nix;
 in {
   home.file.".config/nvim/queries/haskell/injections.scm".source = ./nvim/queries/haskell/injections.scm;
   home.file.".config/nvim/queries/nix/injections.scm".source = ./nvim/queries/nix/injections.scm;
@@ -13,8 +14,7 @@ in {
     settings.vim = {
       theme = {
         enable = true;
-        name = "everforest";
-        style = "hard";
+        inherit (theme.nvim) name style;
       };
 
       extraLuaFiles = [

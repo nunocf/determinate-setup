@@ -1,25 +1,35 @@
 {
   pkgs,
   primaryUser,
-  inputs,
   ...
-}: {
+}: let
+  inherit (import ../../lib/identities.nix) personal;
+in {
+  # Kept exactly as the Determinate installer set it: the Rivero cache lives in
+  # ~/.config/nix/nix.conf, and the daemon only honours a user's extra
+  # substituters when that user is trusted. Change only with Rivero infra.
+  determinateNix.customSettings.trusted-users = ["root" primaryUser];
+
   home-manager.users.${primaryUser} = {
-    home.packages = [
-      pkgs.glab
-      inputs.devenv.packages.${pkgs.stdenv.hostPlatform.system}.devenv
-    ];
-    programs.git.includes = map (condition: {
-      inherit condition;
-      contents.user.email = "nunogcferreira@gmail.com";
-    }) ["gitdir:~/src/personal/" "gitdir:~/.config/nix/.git"];
-    programs.nvf.settings.vim.keymaps = [
-      {
-        key = "<leader>at";
-        mode = "n";
-        desc = "Claude terminal";
-        action = "<cmd>lua if vim.fn.executable('claude') == 1 then vim.cmd('TermExec cmd=claude') else vim.notify('Claude is not installed', vim.log.levels.WARN) end<CR>";
-      }
-    ];
+    home.packages = [pkgs.glab];
+
+    # Personal projects and this config keep the personal author and key.
+    programs.git.includes =
+      map (condition: {
+        inherit condition;
+        contents.user = {
+          inherit (personal) email;
+          signingKey = "${personal.sshKey}.pub";
+        };
+      }) [
+        "gitdir:~/src/personal/"
+        "gitdir:~/.config/nix/.git"
+      ];
+
+    programs.ssh.settings."gitlab.com" = {
+      User = "git";
+      IdentityFile = (import ../../lib/identities.nix).work.sshKey;
+      IdentitiesOnly = true;
+    };
   };
 }

@@ -17,6 +17,8 @@ in {
     ./nvf.nix
     ./lazygit.nix
     ./direnv.nix
+    ./devenv.nix
+    ./cli.nix
     ./ssh.nix
   ];
 
@@ -40,6 +42,8 @@ in {
       TERMINAL = machine.defaultTerminal;
       PAGER = "less";
       BROWSER = "open";
+      # zoxide's doctor misfires in non-interactive agent shells.
+      _ZO_DOCTOR = "0";
     };
     # create .hushlogin file to suppress login messages
     file.".hushlogin".text = "";

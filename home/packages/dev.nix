@@ -2,6 +2,8 @@
   home.packages = with pkgs; [
     nodejs
     openssl
+    just
+    yq-go
     tree-sitter
     nil
     biome

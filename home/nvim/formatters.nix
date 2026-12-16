@@ -4,22 +4,33 @@
   ...
 }: let
   mkLuaInline = lib.generators.mkLuaInline;
-  optionalFormatter = condition: name: lib.optional condition name;
-  shellFirstCommand = binary: fallback: ''
-    if command -v ${binary} >/dev/null 2>&1; then
-      exec ${binary} "$@"
-    else
-      exec ${fallback} "$@"
-    fi
-  '';
-  alejandraEnabled = pkgs ? alejandra;
-  fourmoluEnabled = pkgs ? fourmolu;
-  cabalFmtEnabled = true;
-  styluaEnabled = pkgs ? stylua;
-  rubocopEnabled = pkgs ? rubocop;
-  shfmtEnabled = pkgs ? shfmt;
-  prettierdEnabled = pkgs ? prettierd;
-  pgFormatterEnabled = pkgs ? pgformatter;
+
+  # Run the project's own formatter when the shell (devenv/direnv) provides
+  # one, otherwise the pinned Nix build. `args` follow the binary; conform's
+  # positional arguments arrive as "$@".
+  shellFirst = {
+    binary,
+    package,
+    args ? ''"$@"'',
+    extra ? [],
+  }: {
+    command = "sh";
+    args =
+      [
+        "-c"
+        ''
+          if command -v ${binary} >/dev/null 2>&1; then
+            exec ${binary} ${args}
+          else
+            exec ${lib.getExe' package binary} ${args}
+          fi
+        ''
+        "sh"
+      ]
+      ++ extra;
+    stdin = true;
+  };
+  prettierd = ["prettierd"];
 in {
   enable = true;
   setupOpts = {
@@ -36,27 +47,27 @@ in {
     };
 
     formatters_by_ft = {
-      nix = optionalFormatter alejandraEnabled "alejandra";
-      haskell = optionalFormatter fourmoluEnabled "fourmolu";
+      nix = ["alejandra"];
+      haskell = ["fourmolu"];
       rust = ["rustfmt"];
-      cabal = optionalFormatter cabalFmtEnabled "cabal_fmt";
-      lua = optionalFormatter styluaEnabled "stylua";
-      sql = optionalFormatter pgFormatterEnabled "pg_format";
-      ruby = optionalFormatter rubocopEnabled "rubocop";
-      sh = optionalFormatter shfmtEnabled "shfmt";
-      bash = optionalFormatter shfmtEnabled "shfmt";
-      javascript = optionalFormatter prettierdEnabled "prettierd";
-      javascriptreact = optionalFormatter prettierdEnabled "prettierd";
-      typescript = optionalFormatter prettierdEnabled "prettierd";
-      typescriptreact = optionalFormatter prettierdEnabled "prettierd";
-      tsx = optionalFormatter prettierdEnabled "prettierd";
-      html = optionalFormatter prettierdEnabled "prettierd";
-      css = optionalFormatter prettierdEnabled "prettierd";
-      scss = optionalFormatter prettierdEnabled "prettierd";
-      json = optionalFormatter prettierdEnabled "prettierd";
-      jsonc = optionalFormatter prettierdEnabled "prettierd";
-      yaml = optionalFormatter prettierdEnabled "prettierd";
-      markdown = optionalFormatter prettierdEnabled "prettierd";
+      cabal = ["cabal_fmt"];
+      lua = ["stylua"];
+      sql = ["pg_format"];
+      ruby = ["rubocop"];
+      sh = ["shfmt"];
+      bash = ["shfmt"];
+      javascript = prettierd;
+      javascriptreact = prettierd;
+      typescript = prettierd;
+      typescriptreact = prettierd;
+      tsx = prettierd;
+      html = prettierd;
+      css = prettierd;
+      scss = prettierd;
+      json = prettierd;
+      jsonc = prettierd;
+      yaml = prettierd;
+      markdown = prettierd;
     };
 
     formatters = {
@@ -104,27 +115,15 @@ in {
           end
         '';
       };
-      alejandra = {
-        command = "sh";
-        args = [
-          "-c"
-          (shellFirstCommand "alejandra" (lib.getExe pkgs.alejandra))
-          "sh"
-          "--"
-        ];
-        stdin = true;
+      alejandra = shellFirst {
+        binary = "alejandra";
+        package = pkgs.alejandra;
+        extra = ["--"];
       };
-      stylua = {
-        command = "sh";
-        args = [
-          "-c"
-          (shellFirstCommand "stylua" (lib.getExe pkgs.stylua))
-          "sh"
-          "--stdin-filepath"
-          "$FILENAME"
-          "-"
-        ];
-        stdin = true;
+      stylua = shellFirst {
+        binary = "stylua";
+        package = pkgs.stylua;
+        extra = ["--stdin-filepath" "$FILENAME" "-"];
       };
       injected = {
         options = {
@@ -135,53 +134,28 @@ in {
           };
         };
       };
-      shfmt = {
-        command = "sh";
-        args = ["-c" (shellFirstCommand "shfmt" (lib.getExe pkgs.shfmt)) "sh"];
-        stdin = true;
+      shfmt = shellFirst {
+        binary = "shfmt";
+        package = pkgs.shfmt;
       };
-      prettierd = {
-        command = "sh";
-        args = [
-          "-c"
-          (shellFirstCommand "prettierd" (lib.getExe pkgs.prettierd))
-          "sh"
-          "$FILENAME"
-        ];
-        stdin = true;
+      prettierd = shellFirst {
+        binary = "prettierd";
+        package = pkgs.prettierd;
+        extra = ["$FILENAME"];
       };
-      fourmolu = {
-        command = "sh";
-        args = [
-          "-c"
-          ''
-            if command -v fourmolu >/dev/null 2>&1; then
-              exec fourmolu --ghc-opt=-XImportQualifiedPost --stdin-input-file "$FILENAME"
-            else
-              exec ${lib.getExe pkgs.fourmolu} --ghc-opt=-XImportQualifiedPost --stdin-input-file "$FILENAME"
-            fi
-          ''
-          "sh"
-          "--"
-        ];
-        cwd = null;
-        stdin = true;
-      };
-      rubocop = {
-        command = "sh";
-        args = [
-          "-c"
-          ''
-            if command -v rubocop >/dev/null 2>&1; then
-              exec rubocop -A --stdin "$1"
-            else
-              exec ${lib.getExe pkgs.rubocop} -A --stdin "$1"
-            fi
-          ''
-          "sh"
-          "$FILENAME"
-        ];
-        stdin = true;
+      fourmolu =
+        shellFirst {
+          binary = "fourmolu";
+          package = pkgs.fourmolu;
+          args = ''--ghc-opt=-XImportQualifiedPost --stdin-input-file "$FILENAME"'';
+          extra = ["--"];
+        }
+        // {cwd = null;};
+      rubocop = shellFirst {
+        binary = "rubocop";
+        package = pkgs.rubocop;
+        args = ''-A --stdin "$1"'';
+        extra = ["$FILENAME"];
       };
       cabal_fmt = {
         command = "cabal-fmt";

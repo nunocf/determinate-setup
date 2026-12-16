@@ -9,8 +9,12 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     # system-level software and settings (macOS)
-    darwin.url = "github:lnl7/nix-darwin";
+    # Release branch matching nixpkgs; master tracks nixpkgs-unstable.
+    darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
     darwin.inputs.nixpkgs.follows = "nixpkgs";
+
+    # Manages /etc/nix/nix.custom.conf for the Determinate Nix daemon.
+    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
 
     # Homebrew is managed on the personal Mac only.
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
@@ -29,7 +33,6 @@
     self,
     darwin,
     nixpkgs,
-    home-manager,
     nvf,
     ...
   } @ inputs: let
@@ -42,49 +45,29 @@
     mkDarwinHost = import ./lib/mk-darwin-host.nix {
       inherit darwin inputs nvf self unfreePackageNames;
     };
-    mkHomeHost = import ./lib/mk-home-host.nix {
-      inherit home-manager inputs mkPkgs nvf self;
-    };
-
-    hostsOfType = type: lib.filterAttrs (_: host: host.type == type) hosts;
-    darwinHosts = hostsOfType "darwin";
-    homeHosts = hostsOfType "home";
-
-    homeConfigurationOutputs = lib.mapAttrs (name: host:
-      mkHomeHost {inherit host name;})
-    homeHosts;
-    homeConfigurationAliases = lib.concatMapAttrs (name: host:
-      lib.genAttrs (host.aliases or []) (_: homeConfigurationOutputs.${name}))
-    homeHosts;
 
     systems = lib.unique (lib.mapAttrsToList (_: host: host.system) hosts);
     forAllSystems = lib.genAttrs systems;
-
-    hostBuildChecksFor = system:
-      lib.mapAttrs' (name: host:
-        lib.nameValuePair "${name}-build" (
-          if host.type == "darwin"
-          then self.darwinConfigurations.${name}.system
-          else homeConfigurationOutputs.${name}.activationPackage
-        ))
-      (lib.filterAttrs (_: host: host.system == system) hosts);
+    hostsFor = system: lib.filterAttrs (_: host: host.system == system) hosts;
   in {
-    # build darwin flake using:
-    # $ darwin-rebuild build --flake .#<name>
+    # darwin-rebuild build --flake .#<name>, or `nh darwin switch -H <name>`
     darwinConfigurations = lib.mapAttrs (name: host:
       mkDarwinHost {inherit host name;})
-    darwinHosts;
+    hosts;
 
-    homeConfigurations = homeConfigurationOutputs // homeConfigurationAliases;
+    formatter = forAllSystems (system: (mkPkgs system).alejandra);
 
-    checks = forAllSystems (system:
-      (import ./checks/treesitter-injections.nix {
-        pkgs = mkPkgs system;
-      })
-      // hostBuildChecksFor system
+    checks = forAllSystems (system: let
+      pkgs = mkPkgs system;
+    in
+      (import ./checks/treesitter-injections.nix {inherit pkgs;})
+      // {lint = import ./checks/lint.nix {inherit pkgs;};}
+      // lib.mapAttrs' (name: _:
+        lib.nameValuePair "${name}-build" self.darwinConfigurations.${name}.system)
+      (hostsFor system)
       // lib.optionalAttrs (system == "aarch64-darwin") {
         host-boundaries = import ./checks/host-boundaries.nix {
-          pkgs = mkPkgs system;
+          inherit pkgs;
           inherit (self) darwinConfigurations;
         };
       });
@@ -97,6 +80,7 @@
     apps = forAllSystems (system:
       import ./lib/apps.nix {
         pkgs = mkPkgs system;
+        hosts = hostsFor system;
       });
   };
 }

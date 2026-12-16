@@ -1,38 +1,37 @@
-{...}: {
-  homebrew = {
-    enable = true;
+{
+  config,
+  inputs,
+  lib,
+  primaryUser,
+  ...
+}: let
+  cfg = config.my;
+in {
+  imports = [inputs.nix-homebrew.darwinModules.nix-homebrew];
 
-    onActivation = {
-      autoUpdate = false;
-      upgrade = false;
-      cleanup = "none";
+  config = lib.mkIf cfg.homebrew.enable {
+    nix-homebrew = {
+      enable = true;
+      autoMigrate = true;
+      user = primaryUser;
     };
 
-    caskArgs.no_quarantine = true;
-    global.brewfile = true;
+    environment.systemPath = ["/opt/homebrew/bin"];
 
-    # homebrew is best for GUI apps
-    # nixpkgs is best for CLI tools
-    casks = [
-      # OS enhancements
-      "aerospace"
-      "cleanshot"
-      "hiddenbar"
-      "raycast"
-      "betterdisplay"
+    homebrew = {
+      enable = true;
 
-      # messaging
-      "slack"
-      "whatsapp" # Pick your GHC package-set attribute here.
+      onActivation = {
+        autoUpdate = false;
+        upgrade = false;
+        cleanup = "none";
+      };
 
-      # other
-      "1password"
-      "protonvpn"
-    ];
-    brews = [
-    ];
-    taps = [
-      "nikitabobko/tap"
-    ];
+      caskArgs.no_quarantine = true;
+      global.brewfile = true;
+
+      # Homebrew for GUI apps, nixpkgs for CLI tools. Hosts add their own casks.
+      casks = lib.optional cfg.raycast.enable "raycast";
+    };
   };
 }
