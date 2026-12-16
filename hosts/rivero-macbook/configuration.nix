@@ -1,8 +1,4 @@
-{
-  pkgs,
-  primaryUser,
-  ...
-}: let
+{primaryUser, ...}: let
   inherit (import ../../lib/identities.nix) personal;
 in {
   # Kept exactly as the Determinate installer set it: the Rivero cache lives in
@@ -11,8 +7,6 @@ in {
   determinateNix.customSettings.trusted-users = ["root" primaryUser];
 
   home-manager.users.${primaryUser} = {
-    home.packages = [pkgs.glab];
-
     # Personal projects and this config keep the personal author and key.
     programs.git.includes =
       map (condition: {
