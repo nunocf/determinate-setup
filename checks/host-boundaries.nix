@@ -10,7 +10,7 @@ in
   assert p.homebrew.enable && !r.homebrew.enable;
   assert p.homebrew.onActivation.cleanup == "none";
   assert !(r ? nix-homebrew);
-  assert !r.security.pam.services.sudo_local.touchIdAuth;
+  assert r.security.pam.services.sudo_local.touchIdAuth;
   assert r.networking.hostName == null;
   assert !(work.home.activation ? setDefaultBrowser);
   assert !(personal.home.activation ? setDefaultBrowser);
