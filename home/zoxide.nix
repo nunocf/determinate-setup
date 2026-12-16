@@ -2,7 +2,6 @@
   programs.zoxide = {
     enable = true;
     enableZshIntegration = false; # manual init below ensures it runs last
-    options = ["--cmd cd"];
   };
 
   # zoxide must initialize after PATH and Homebrew are set up,

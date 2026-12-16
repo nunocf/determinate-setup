@@ -1,4 +1,6 @@
-_: {
+let
+  theme = import ../lib/theme.nix;
+in {
   programs.kitty = {
     enable = true;
     darwinLaunchOptions = ["--start-as=maximized"];
@@ -23,9 +25,7 @@ _: {
       inactive_text_alpha = "0.9";
     };
 
-    # themeFile = "Kanagawa";
-    themeFile = "everforest_dark_medium";
-    # themeFile = "rose-pine-moon";
+    themeFile = theme.kittyTheme;
 
     keybindings = {
       "ctrl+shift+h" = "previous_tab";

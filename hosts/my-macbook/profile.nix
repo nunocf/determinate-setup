@@ -1,8 +1,3 @@
 {
-  defaultTerminal = "kitty";
-  gitEmail = "nunogcferreira@gmail.com";
-  gitName = "nunocf";
-  githubUser = "nunocf";
-  personal = true;
-  managesSystem = true;
+  identity = (import ../../lib/identities.nix).personal;
 }

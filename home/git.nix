@@ -1,25 +1,21 @@
-{
-  config,
-  primaryUser,
-  lib,
-  ...
-}: let
-  machine = config.my.machine;
-  gitIdentity =
-    lib.optionalAttrs (machine.gitName != null) {
-      name = machine.gitName;
-    }
-    // lib.optionalAttrs (machine.gitEmail != null) {
-      email = machine.gitEmail;
-    };
+{config, ...}: let
+  identity = config.my.machine.identity;
 in {
   programs.git = {
     enable = true;
 
     lfs.enable = true;
 
+    # SSH commit signing with the identity's key. Register the .pub as a
+    # *signing* key on GitHub/GitLab to get "Verified" badges.
+    signing = {
+      format = "ssh";
+      key = "${identity.sshKey}.pub";
+      signByDefault = true;
+    };
+
     settings = {
-      user = gitIdentity;
+      user = {inherit (identity) name email;};
       alias = {
         aa = "add --all";
         ap = "add --patch";
@@ -38,9 +34,10 @@ in {
         last = "log -1 HEAD"; # quick look at last commit
         stack = "log --oneline --graph --all --decorate"; # visualise branches
       };
-      github = lib.optionalAttrs (machine.githubUser != null) {
-        user = machine.githubUser or primaryUser;
-      };
+      github =
+        if identity.githubUser != null
+        then {user = identity.githubUser;}
+        else {};
       init = {
         defaultBranch = "main";
       };
@@ -86,6 +83,18 @@ in {
 
     ignores = ["**/.DS_STORE"];
   };
+
+  # Pager for git diff/log/show (lazygit sets its own side-by-side pager).
+  programs.delta = {
+    enable = true;
+    enableGitIntegration = true;
+    options = {
+      navigate = true;
+      line-numbers = true;
+      dark = true;
+    };
+  };
+
   programs.gh = {
     enable = true;
     gitCredentialHelper = {

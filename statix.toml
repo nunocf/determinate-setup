@@ -1,0 +1,2 @@
+# Separate `programs.x = { … };` blocks per tool read better in these modules.
+disabled = ["repeated_keys"]
