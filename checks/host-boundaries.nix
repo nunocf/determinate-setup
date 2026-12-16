@@ -38,7 +38,8 @@ in
         test -x "$profile/bin/devenv"
         test -x "$profile/bin/nh"
       done
-      test -x "$work/bin/glab"
+      # glab comes from the Rivero devenv shells (riveropkgs users/nunocf), not the host.
+      test ! -e "$work/bin/glab"
       test ! -e "$personal/bin/glab"
 
       grep -Fq "Host wine-store-prod" ${sshConfig personal}
