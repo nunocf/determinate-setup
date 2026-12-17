@@ -60,38 +60,6 @@ do
 	vim.g.haskell_tools = ht
 end
 
-local function warn_missing_hls()
-	if vim.bo.buftype ~= "" then
-		return
-	end
-
-	local filetype = vim.bo.filetype
-	if filetype ~= "haskell" and filetype ~= "lhaskell" then
-		return
-	end
-
-	if vim.fn.exepath("haskell-language-server-wrapper") ~= "" then
-		return
-	end
-
-	if vim.b._warned_missing_hls then
-		return
-	end
-
-	vim.b._warned_missing_hls = true
-	vim.schedule(function()
-		vim.notify(
-			"Haskell LSP is not available in this session. Start Neovim from the project dev shell so it can use the project HLS.",
-			vim.log.levels.WARN
-		)
-	end)
-end
-
-vim.api.nvim_create_autocmd({ "BufEnter", "FileType" }, {
-	pattern = { "*.hs", "*.lhs", "haskell", "lhaskell" },
-	callback = warn_missing_hls,
-})
-
 vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "FileType" }, {
 	pattern = { "*.hs", "*.lhs", "haskell", "lhaskell" },
 	callback = function(args)

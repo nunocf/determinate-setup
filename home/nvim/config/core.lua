@@ -118,8 +118,6 @@ local function project_root(bufnr)
 		"flake.nix",
 		"package.json",
 		"tsconfig.json",
-		"Gemfile",
-		".ruby-version",
 		"Cargo.toml",
 		"*.cabal",
 		"stack.yaml",

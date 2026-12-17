@@ -2,15 +2,16 @@
   enable = true;
   setupOpts = {
     dashboard = import ./dashboard.nix {inherit pkgs;};
-    bigfile.enable = true;
-    quickfile.enable = true;
-    notifier.enable = true;
-    indent.enable = true;
-    scope.enable = true;
-    statuscolumn.enable = false;
-    picker.enable = true;
-    explorer.enable = true;
-    lazygit.enable = true;
-    input.enable = true;
+    bigfile.enabled = true;
+    quickfile.enabled = true;
+    notifier.enabled = true;
+    indent.enabled = true;
+    scope.enabled = true;
+    # On: signs, marks and folds in one column (gitsigns right of the number).
+    statuscolumn.enabled = true;
+    picker.enabled = true;
+    explorer.enabled = true;
+    lazygit.enabled = true;
+    input.enabled = true;
   };
 }

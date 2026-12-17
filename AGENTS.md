@@ -13,7 +13,6 @@ When you edit files in this repo, format every changed file before finishing you
 - `*.sh`, `*.bash` -> `shfmt -w <file>`
 - `*.hs` -> `fourmolu -i <file>`
 - `*.cabal` -> `cabal-fmt --inplace <file>`
-- `*.rb` -> `rubocop -A --stdin <file>` when practical, otherwise note that Ruby formatting was not run
 - `*.js`, `*.jsx`, `*.ts`, `*.tsx`, `*.html`, `*.css`, `*.scss`, `*.json`, `*.jsonc`, `*.yaml`, `*.yml`, `*.md` -> `prettierd <file>` when available
 - `*.mjs`, `*.cjs`, `*.mts`, `*.cts`, `*.vue`, `*.svelte`, `*.astro`, `*.graphql`, `*.gql` -> `prettierd <file>` when available
 - `*.py` -> `ruff format <file>` when available, otherwise `black <file>`

@@ -62,8 +62,13 @@
     in
       (import ./checks/treesitter-injections.nix {inherit pkgs;})
       // {lint = import ./checks/lint.nix {inherit pkgs;};}
-      // lib.mapAttrs' (name: _:
-        lib.nameValuePair "${name}-build" self.darwinConfigurations.${name}.system)
+      // lib.concatMapAttrs (name: host: let
+        hm = self.darwinConfigurations.${name}.config.home-manager.users.${host.primaryUser};
+      in {
+        "${name}-build" = self.darwinConfigurations.${name}.system;
+        "${name}-tools" = import ./checks/tools.nix {inherit pkgs name hm;};
+        "${name}-editor" = import ./checks/editor.nix {inherit pkgs name hm;};
+      })
       (hostsFor system)
       // lib.optionalAttrs (system == "aarch64-darwin") {
         host-boundaries = import ./checks/host-boundaries.nix {
