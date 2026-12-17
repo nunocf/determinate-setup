@@ -8,7 +8,6 @@ in {
         border = "rounded";
         theme = {
           selectedLineBgColor = [c.bg2];
-          selectedRangeBgColor = [c.bg2];
           inactiveBorderColor = [c.grey];
           activeBorderColor = [c.green];
           optionsTextColor = [c.yellow];
@@ -19,21 +18,22 @@ in {
           unstagedChangesColor = [c.red];
           defaultFgColor = [c.fg];
           searchingActiveBorderColor = [c.orange];
+          authorColors."*" = c.fg;
+          branchColorPatterns.".*" = c.yellow;
         };
-        authorColors."*" = c.fg;
-        branchColorPatterns.".*" = c.yellow;
       };
-      # `|` (cyclePagers) switches between these in the diff view: the first is
-      # the default, two panes for the wide monitor; the second is one pane
-      # for the laptop screen.
-      git.pagers = [
+      # `|` (cycleDiffRenderers) switches between these in the diff view: the
+      # first is the default, two panes for the wide monitor; the second is one
+      # pane for the laptop screen. Keys follow lazygit 0.66's schema: it cannot
+      # migrate an older one in place, as home-manager's config is read-only.
+      git.diffRenderers = [
         {
           colorArg = "always";
-          pager = "delta --dark --paging=never --side-by-side --line-numbers";
+          command = "delta --dark --paging=never --side-by-side --line-numbers";
         }
         {
           colorArg = "always";
-          pager = "delta --dark --paging=never --line-numbers";
+          command = "delta --dark --paging=never --line-numbers";
         }
       ];
     };

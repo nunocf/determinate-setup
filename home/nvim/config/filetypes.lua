@@ -46,8 +46,6 @@ ftmap("haskell", "<leader>uh", function()
 end, "Haskell: next hole")
 
 ftmap("nix", "<leader>nn", "<cmd>!nix fmt<cr>", "Nix: format")
-ftmap("ruby", "<leader>rr", "<cmd>lua vim.lsp.buf.rename()<cr>", "Ruby: rename")
-ftmap("ruby", "<leader>ca", "<cmd>lua vim.lsp.buf.code_action()<cr>", "Ruby: code action")
 
 ftopt("markdown", function()
 	vim.keymap.set("n", "<leader>mw", function()

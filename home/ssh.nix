@@ -15,6 +15,9 @@ _: {
       # blocks win.
       "*" = {
         AddKeysToAgent = "yes";
+        # UseKeychain exists only in Apple's ssh; without this, any other ssh
+        # (Nix's openssh, e.g. from a dev shell) rejects the whole file.
+        IgnoreUnknown = "UseKeychain";
         UseKeychain = "yes";
       };
     };

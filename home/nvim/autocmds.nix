@@ -21,7 +21,7 @@ in [
   # Enable spell for code filetypes (catches typos in comments/strings)
   {
     event = ["FileType"];
-    pattern = ["bash" "css" "haskell" "html" "javascript" "javascriptreact" "jsonc" "lua" "nix" "ruby" "rust" "scss" "sh" "tsx" "typescript" "typescriptreact" "yaml"];
+    pattern = ["bash" "css" "haskell" "html" "javascript" "javascriptreact" "jsonc" "lua" "nix" "rust" "scss" "sh" "tsx" "typescript" "typescriptreact" "yaml"];
     callback = mkLuaInline ''
       function()
       	if vim.bo.buftype ~= "" then
@@ -78,22 +78,6 @@ in [
       	vim.opt_local.tabstop = 2
       	vim.opt_local.expandtab = true
       	vim.lsp.inlay_hint.enable(true, { bufnr = 0 })
-      end
-    '';
-  }
-
-  # Ruby: 2-space indent + allow ? and ! in identifiers
-  # (mirrors the LSP settings in lsp/languages/ruby.nix)
-  {
-    event = ["FileType"];
-    pattern = ["ruby"];
-    callback = mkLuaInline ''
-      function()
-      	vim.opt_local.shiftwidth = 2
-      	vim.opt_local.tabstop = 2
-      	vim.opt_local.expandtab = true
-      	vim.opt_local.iskeyword:append("?")
-      	vim.opt_local.iskeyword:append("!")
       end
     '';
   }

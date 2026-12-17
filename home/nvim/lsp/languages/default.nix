@@ -3,7 +3,6 @@
 (import ./nix-lang.nix)
 // (import ./markdown.nix)
 // (import ./haskell)
-// (import ./ruby.nix)
 // (import ./rust.nix)
 // (import ./lua.nix)
 // (import ./html.nix)

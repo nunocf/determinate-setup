@@ -53,7 +53,6 @@ in {
       cabal = ["cabal_fmt"];
       lua = ["stylua"];
       sql = ["pg_format"];
-      ruby = ["rubocop"];
       sh = ["shfmt"];
       bash = ["shfmt"];
       javascript = prettierd;
@@ -151,12 +150,6 @@ in {
           extra = ["--"];
         }
         // {cwd = null;};
-      rubocop = shellFirst {
-        binary = "rubocop";
-        package = pkgs.rubocop;
-        args = ''-A --stdin "$1"'';
-        extra = ["$FILENAME"];
-      };
       cabal_fmt = {
         command = "cabal-fmt";
         args = ["--inplace" "$FILENAME"];
