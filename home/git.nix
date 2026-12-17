@@ -81,7 +81,12 @@ in {
       log.date = "iso";
     };
 
-    ignores = ["**/.DS_STORE"];
+    ignores = [
+      "**/.DS_STORE"
+      # Notebook proposals from Claude sessions, promoted into ~/dev/myzk
+      # by hand (riveropkgs users/nunocf, the zk profile's drop folder).
+      ".zk-drop/"
+    ];
   };
 
   # Pager for git diff/log/show (lazygit sets its own side-by-side pager).
