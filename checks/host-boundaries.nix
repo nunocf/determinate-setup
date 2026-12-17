@@ -4,7 +4,7 @@
 }: let
   ids = import ../lib/identities.nix;
   p = darwinConfigurations.my-macbook.config;
-  r = darwinConfigurations.rivero-macbook.config;
+  r = darwinConfigurations.nuno-rivero-macbook.config;
   personal = p.home-manager.users.nunocf;
   work = r.home-manager.users.nunocf;
   sshConfig = hm: hm.home.file.".ssh/config".source;

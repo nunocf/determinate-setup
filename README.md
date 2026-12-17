@@ -11,7 +11,7 @@ Where things live:
 | Host             | Ownership                                                                                                                                                                                 |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `my-macbook`     | Personal system preferences, Homebrew GUI apps, Raycast, and personal SSH. Homebrew cleanup and automatic upgrades are disabled. The Codex desktop app is managed separately.             |
-| `rivero-macbook` | User tools, kitty, GitLab, and the editor. No Homebrew, default-browser activation, Dock management, or personal SSH host. IT retains its hostname, login policy, and GUI app management. |
+| `nuno-rivero-macbook` (work) | User tools, kitty, GitLab, and the editor. No Homebrew, default-browser activation, Dock management, or personal SSH host. IT retains its hostname, login policy, and GUI app management. |
 
 ## Build before switching
 
@@ -19,13 +19,13 @@ Clone the intended revision to `~/.config/nix`. For a fresh machine, first insta
 
 ```sh
 nix flake check
-nix build .#darwinConfigurations.rivero-macbook.system
+nix build .#darwinConfigurations.nuno-rivero-macbook.system
 ```
 
 Use `my-macbook` instead on personal. Building does not activate the result. Record the existing generation and review conflicts before proceeding. Never move managed startup files aside automatically. Only on the matching laptop, after review:
 
 ```sh
-sudo ./result/sw/bin/darwin-rebuild switch --flake "$PWD#rivero-macbook"
+sudo ./result/sw/bin/darwin-rebuild switch --flake "$PWD#nuno-rivero-macbook"
 ```
 
 Use the corresponding explicit target on personal. After bootstrap, `nix-switch` runs `nh darwin switch` for this host, which shows a package diff before switching; run `nix-check` (the full `nix flake check`, including lint and both hosts) before committing. `nix fmt` formats the repo. Keep the previous generation during rollout. Nix rollback does not revert third-party installations or arbitrary changes to user data.
