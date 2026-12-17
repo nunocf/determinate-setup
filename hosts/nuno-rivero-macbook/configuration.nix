@@ -1,5 +1,5 @@
 {primaryUser, ...}: let
-  inherit (import ../../lib/identities.nix) personal;
+  inherit (import ../../lib/identities.nix) personal work;
 in {
   # Kept exactly as the Determinate installer set it: the Rivero cache lives in
   # ~/.config/nix/nix.conf, and the daemon only honours a user's extra
@@ -22,7 +22,7 @@ in {
 
     programs.ssh.settings."gitlab.com" = {
       User = "git";
-      IdentityFile = (import ../../lib/identities.nix).work.sshKey;
+      IdentityFile = work.sshKey;
       IdentitiesOnly = true;
     };
   };

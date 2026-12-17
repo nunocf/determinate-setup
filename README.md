@@ -8,9 +8,9 @@ Where things live:
 - `hosts/<name>/`: only what differs per machine (casks, SSH hosts, git includes, trusted users).
 - `lib/identities.nix`: names, emails, and SSH keys. `lib/theme.nix`: the Everforest palette used by kitty, nvf, fzf, and lazygit.
 
-| Host             | Ownership                                                                                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `my-macbook`     | Personal system preferences, Homebrew GUI apps, Raycast, and personal SSH. Homebrew cleanup and automatic upgrades are disabled. The Codex desktop app is managed separately.             |
+| Host                         | Ownership                                                                                                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `my-macbook`                 | Personal system preferences, Homebrew GUI apps, Raycast, and personal SSH. Homebrew cleanup and automatic upgrades are disabled. The Codex desktop app is managed separately.             |
 | `nuno-rivero-macbook` (work) | User tools, kitty, GitLab, and the editor. No Homebrew, default-browser activation, Dock management, or personal SSH host. IT retains its hostname, login policy, and GUI app management. |
 
 ## Build before switching
@@ -28,7 +28,7 @@ Use `my-macbook` instead on personal. Building does not activate the result. Rec
 sudo ./result/sw/bin/darwin-rebuild switch --flake "$PWD#nuno-rivero-macbook"
 ```
 
-Use the corresponding explicit target on personal. After bootstrap, `nix-switch` runs `nh darwin switch` for this host, which shows a package diff before switching; run `nix-check` (the full `nix flake check`, including lint and both hosts) before committing. `nix fmt` formats the repo. Keep the previous generation during rollout. Nix rollback does not revert third-party installations or arbitrary changes to user data.
+Use the corresponding explicit target on personal. After bootstrap, `nix-switch` runs `nh darwin switch` for this host: it shows the package diff and asks before activating, and uses plain Nix output (`--no-nom`), because nix-output-monitor cannot yet parse Determinate Nix 3's log messages; run `nix-check` (the full `nix flake check`, including lint and both hosts) before committing. `nix fmt` formats the repo. Keep the previous generation during rollout. Nix rollback does not revert third-party installations or arbitrary changes to user data.
 
 ## Rivero first login
 

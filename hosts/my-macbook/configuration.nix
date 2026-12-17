@@ -2,7 +2,9 @@
   pkgs,
   primaryUser,
   ...
-}: {
+}: let
+  inherit (import ../../lib/identities.nix) personal;
+in {
   networking.hostName = "my-macbook";
 
   imports = [../../darwin/settings.nix];
@@ -41,7 +43,7 @@
       HostName = "100.65.38.84";
       User = "root";
       IdentitiesOnly = true;
-      IdentityFile = (import ../../lib/identities.nix).personal.sshKey;
+      IdentityFile = personal.sshKey;
     };
   };
 }

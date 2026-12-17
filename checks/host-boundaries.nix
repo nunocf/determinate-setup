@@ -33,14 +33,13 @@ in
         test ! -e "$profile/bin/codex"
         test ! -e "$profile/bin/codex-acp"
         test ! -e "$profile/bin/tmux"
+        # glab comes from the Rivero devenv shells (riveropkgs users/nunocf), not the host.
+        test ! -e "$profile/bin/glab"
         test -x "$profile/bin/rustup"
         test -x "$profile/bin/cabal-fmt"
         test -x "$profile/bin/devenv"
         test -x "$profile/bin/nh"
       done
-      # glab comes from the Rivero devenv shells (riveropkgs users/nunocf), not the host.
-      test ! -e "$work/bin/glab"
-      test ! -e "$personal/bin/glab"
 
       grep -Fq "Host wine-store-prod" ${sshConfig personal}
       grep -Fq "Host gitlab.com" ${sshConfig work}
