@@ -21,8 +21,14 @@ in {
     # ls/la/ll come from eza (home/cli.nix).
     shellAliases = {
       ".." = "cd ..";
-      # nh shows a package diff before switching; run nix-check before committing.
-      nix-switch = "nh darwin switch -H ${machine.flakeHost}";
+      # nh shows a package diff and asks before switching; run nix-check before
+      # committing. --diff always: nh's default (auto) shows it only while the
+      # hostname matches the configuration name, which IT can change. The flake
+      # path is explicit, so it works in shells without NH_FLAKE (home-manager
+      # loads its session variables once per process tree). --no-nom: the
+      # bundled nix-output-monitor cannot parse Determinate Nix 3's newer log
+      # messages and prints an error for each one.
+      nix-switch = "nh darwin switch ${flake} -H ${machine.flakeHost} --diff always --ask --no-nom";
       nix-check = "nix flake check ${flake}";
     };
 
