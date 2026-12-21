@@ -185,3 +185,110 @@ def write_or_diff(path: Path, new: str, dry_run: bool) -> None:
         return
     if new != old:
         path.write_text(new)
+
+
+# --- matching one item across its copies --------------------------------------------------------------------------
+# An item is the same item when its text is the same (ignoring links, marks and an outcome appended after it), or when
+# it carries the same link and most of the same words.
+
+WIKILINK = re.compile(r"\[\[([^\]|]+)(?:\|([^\]]*))?\]\]")
+MDLINK = re.compile(r"\[([^\]]*)\]\((https?://[^)\s]+)\)")
+DONE_PREFIX = re.compile(r"^(?:\s*)- (?:\[[xX]\] |Done: )")
+
+
+def item_text(block: str) -> str:
+    """The item's text: its first line without the bullet or mark, plus continuation lines that are not sub-bullets."""
+    lines = block.splitlines()
+    head = re.sub(r"^\s*(?:- (?:\[[ xX]\] )?)?(?:Done: )?", "", lines[0])
+    rest = [ln.strip() for ln in lines[1:] if ln.strip() and not ln.lstrip().startswith("- ")]
+    return " ".join([head, *rest]).strip()
+
+
+def norm(text: str) -> str:
+    text = WIKILINK.sub("", text)
+    text = MDLINK.sub(r"\1", text)
+    text = re.sub(r"\(\s*\)", "", text)
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def links(text: str) -> set[str]:
+    return {m.group(2) for m in MDLINK.finditer(text)} | {m.group(1) for m in WIKILINK.finditer(text)}
+
+
+def words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]{4,}", norm(text)))
+
+
+def same(a: str, b: str) -> bool:
+    na, nb = norm(a), norm(b)
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+    short, long_ = sorted((na, nb), key=len)
+    if len(short) >= 20 and long_.startswith(short):
+        return True
+    # A copy shortened or extended after its first words: "Sync with Alex on near-term backend tasks (in todo.md)".
+    lead = 0
+    for x, y in zip(na.split(), nb.split()):
+        if x != y:
+            break
+        lead += 1
+    wa, wb = words(a), words(b)
+    small = min(len(wa), len(wb))
+    overlap = len(wa & wb) / small if small else 0
+    if lead >= 6 or (lead >= 4 and overlap >= 0.6):
+        return True
+    return bool(links(a) & links(b)) and small >= 2 and overlap >= 0.5
+
+
+def done_marks(text: str) -> list[str]:
+    """Every item marked done anywhere in a note: a ticked checkbox or a `- Done: ` bullet, at any depth."""
+    return [item_text(ln) for ln in text.splitlines() if DONE_PREFIX.match(ln)]
+
+
+def is_done(item: str, marks: list[str]) -> bool:
+    return any(same(item, m) for m in marks)
+
+
+def top_blocks(body: str) -> list[str]:
+    """Top-level bullets with their indented children."""
+    blocks: list[list[str]] = []
+    for line in body.splitlines():
+        if line.startswith("- "):
+            blocks.append([line])
+        elif blocks and (line.startswith((" ", "\t")) and line.strip()):
+            blocks[-1].append(line)
+        elif line.strip():
+            blocks.append([])  # a line that is not a bullet ends the block before it
+    return ["\n".join(b) for b in blocks if b]
+
+
+GROUPS = ("Mine", "Running in a session", "Waiting on others")
+
+
+def open_groups(text: str) -> dict[str, list[str]]:
+    """`### Open at the end` by its bold group lines. A group with another name counts as Mine."""
+    out: dict[str, list[str]] = {g: [] for g in GROUPS}
+    body = section_body(text, "### Open at the end")
+    pieces = re.split(r"^\*\*(.+?)\*\*[^\n]*$", body, flags=re.M)
+    for name, chunk in zip(pieces[1::2], pieces[2::2]):
+        group = next((g for g in GROUPS if name.lower().startswith(g.lower()[:7])), "Mine")
+        out[group] += top_blocks(chunk)
+    return out
+
+
+def one_line(text: str) -> str:
+    """An item as one line under ~120 characters: without links to notes, cut at a sentence when long."""
+    text = re.sub(r"\s+", " ", re.sub(r"\(\s*\)", "", WIKILINK.sub("", text))).strip()
+    if len(text) <= 110:
+        return text
+    stop = text.rfind(". ", 40, 110)
+    if stop > 0:
+        return text[: stop + 1]
+    cut = max(text.rfind(sep, 40, 110) for sep in ("; ", ": ", ", "))
+    return (text[:cut] if cut > 0 else text[:110].rsplit(" ", 1)[0]) + " …"
+
+
+def is_unticked(block: str) -> bool:
+    return block.startswith("- [ ] ")

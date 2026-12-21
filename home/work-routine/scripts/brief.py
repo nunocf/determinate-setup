@@ -17,8 +17,9 @@ import shutil
 import subprocess
 from collections import Counter, defaultdict
 
+from sweep import sweep
 from common import (CACHE, NOTEBOOK, SPRINT_LIST_ID, TODAY, checkbox_blocks, ensure_journal, journal_path, log,
-                    note_link, notify, plain, pull, ref_label, run, section_body, set_section, work_notes,
+                    note_link, notify, one_line, plain, pull, ref_label, run, section_body, set_section, work_notes,
                     write_or_diff)
 
 PREV = CACHE / "prev"
@@ -66,32 +67,35 @@ def parity_block(findings: list[dict], counts: dict) -> list[str]:
         target = f"[{title}]({f['url']})" if f.get("url") else f"`{f.get('ref') or f.get('note')}`"
         lines.append(f"- **{f['finding']}**: {target}")
         lines.append(f"  - Next: {PARITY_ACTION.get(f['finding'], 'decide')}.")
-    lines.append("- Todo sweep (carry-over, meeting actions) and drop-folder promotion: in a session, on request.")
+    lines.append("- Todo sweep: done (Briefing, Last session). Meeting actions and drop folders: in a session.")
     return lines
 
 
-def last_session_block() -> list[str]:
+def last_day():
+    """The last journal day before today that has a `## Done today`."""
     days = sorted(p for p in (NOTEBOOK / "journal").glob("*.md") if p.stem < TODAY.isoformat())
-    for path in reversed(days):
-        text = path.read_text()
-        if not section_body(text, "## Done today").strip():
-            continue
-        open_body = section_body(text, "### Open at the end")
-        items = checkbox_blocks(open_body, ticked=False)
-        lines = [f"From [[{path.stem}|{path.stem}]], open at the end:"]
-        lines += [plain(b) for b in items] or ["- Nothing left open."]
-        others = [b for b in re.split(r"\n(?=\*\*)", open_body) if b.startswith("**Waiting")]
-        if others:
-            lines += ["", others[0].strip()]
-        return lines
-    return ["- No earlier day with a record."]
+    return next((p for p in reversed(days) if section_body(p.read_text(), "## Done today").strip()), None)
 
 
-def todo_block() -> list[str]:
-    path = NOTEBOOK / "todo.md"
-    if not path.exists():
+def last_session_block(prev, report: dict | None) -> list[str]:
+    if prev is None or report is None:
+        return ["- No earlier day with a record."]
+    lines = [f"From [[{prev.stem}|{prev.stem}]], what its Open at the end left:"]
+    for key, title in (("carried", "Carried into `todo.md` ## Now"), ("waiting", "Carried into `todo.md` ## Waiting"),
+                       ("running", "Still running in a session"),
+                       ("done", "Done that day, taken off `todo.md`"),
+                       ("recorded", "Recorded that day, taken off `todo.md`")):
+        if report[key]:
+            # One short line each: todo.md keeps the full text and the source link.
+            lines += ["", f"_{title}:_", *(f"- {one_line(t)}" for t in report[key])]
+    if len(lines) == 1:
+        lines.append("- Nothing left open.")
+    return lines
+
+
+def todo_block(text: str | None) -> list[str]:
+    if text is None:
         return ["- No `todo.md`."]
-    text = path.read_text()
     now = checkbox_blocks(section_body(text, "## Now"), ticked=False)
     waiting = checkbox_blocks(section_body(text, "## Waiting"), ticked=False)
     parked = checkbox_blocks(section_body(text, "## Parked"), ticked=False)
@@ -192,7 +196,7 @@ def inbox_block() -> list[str]:
     return lines or ["- Nothing waiting."]
 
 
-def plan_block(mr_groups: dict, owed: list, tasks: list, notes: dict) -> list[str]:
+def plan_block(mr_groups: dict, owed: list, tasks: list, notes: dict, todo: str | None) -> list[str]:
     steps = []
     for state, verb in [("changes_pending", "Address threads on"), ("approved", "Merge"),
                         ("unreviewed", "Get a reviewer for")]:
@@ -205,8 +209,7 @@ def plan_block(mr_groups: dict, owed: list, tasks: list, notes: dict) -> list[st
     for t in sorted(tasks, key=lambda t: t["state"].lower() != "in progress"):
         steps.append((f"**{t['id']}** ({t['state'].lower()})", [f"   - {note_link(t, notes) or t['title']}",
                                                                  f"   - Next: the next step on {t['id']}."]))
-    todo = NOTEBOOK / "todo.md"
-    now = checkbox_blocks(section_body(todo.read_text(), "## Now"), ticked=False) if todo.exists() else []
+    now = checkbox_blocks(section_body(todo, "## Now"), ticked=False) if todo is not None else []
     if now:
         steps.append(("**Todo, Now** (tick in `todo.md`)", ["   " + plain(b.splitlines()[0]) for b in now]))
     if not steps:
@@ -217,7 +220,7 @@ def plan_block(mr_groups: dict, owed: list, tasks: list, notes: dict) -> list[st
     return out
 
 
-def render(text: str, counts: dict, findings: list[dict]) -> tuple[str, dict]:
+def render(text: str, counts: dict, findings: list[dict], todo: str | None, prev, report) -> tuple[str, dict]:
     """Today's journal text with Parity, Briefing and Plan written, and a few numbers for the notification."""
     notes = work_notes()
     sprint, tasks = sprint_block(notes)
@@ -225,8 +228,8 @@ def render(text: str, counts: dict, findings: list[dict]) -> tuple[str, dict]:
     reviews, owed = reviews_block(notes)
     briefing = [
         "_Written by work-brief at " + counts["time"] + "; no model involved._", "",
-        "**Last session**", *last_session_block(), "",
-        "**Todo**", *todo_block(), "",
+        "**Last session**", *last_session_block(prev, report), "",
+        "**Todo**", *todo_block(todo), "",
         "**Open sprint work**", *sprint, "",
         "**My MRs**", *mrs, "",
         "**Reviews I owe**", *reviews, "",
@@ -239,7 +242,7 @@ def render(text: str, counts: dict, findings: list[dict]) -> tuple[str, dict]:
             text = text.replace("\n## Done today", f"\n{heading}\n\n## Done today", 1)
     text = set_section(text, "### Parity", "\n".join(parity_block(findings, counts)))
     text = set_section(text, "### Briefing", "\n".join(briefing))
-    text = set_section(text, "### Plan", "\n".join(plan_block(mr_groups, owed, tasks, notes)))
+    text = set_section(text, "### Plan", "\n".join(plan_block(mr_groups, owed, tasks, notes, todo)))
     return text, {"owed": len(owed)}
 
 
@@ -280,7 +283,13 @@ def main() -> None:
             notify("Work brief", "Pull done; today's briefing was already written.")
         return
 
-    text, n = render(text, counts, findings)
+    todo_path = NOTEBOOK / "todo.md"
+    todo = todo_path.read_text() if todo_path.exists() else None
+    prev, report = last_day(), None
+    if prev is not None and todo is not None:
+        todo, report = sweep(prev, todo)
+        write_or_diff(todo_path, todo, args.dry_run)
+    text, n = render(text, counts, findings, todo, prev, report)
     write_or_diff(path, text, args.dry_run)
     if args.dry_run:
         return
