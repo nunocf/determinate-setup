@@ -21,6 +21,11 @@
     };
   brief = command "day-brief" "brief.py";
   wrap = command "day-wrap" "wrap.py";
+  # Read-only on the notebook's files: no devenv shell needed.
+  review = pkgs.writeShellApplication {
+    name = "work-review";
+    text = ''exec ${pkgs.python3}/bin/python3 ${./scripts}/review.py "$@"'';
+  };
 
   weekdays = hour: minute:
     map (day: {
@@ -46,8 +51,8 @@
     };
   };
 in {
-  # Also runnable by hand: `day-brief`, `day-wrap`.
-  home.packages = [brief wrap];
+  # Also runnable by hand: `day-brief`, `day-wrap`; `work-review FROM TO` for a range.
+  home.packages = [brief wrap review];
 
   launchd.agents = {
     # Ready before 8:00 in Lisbon and well before 9:00 in Zurich.
