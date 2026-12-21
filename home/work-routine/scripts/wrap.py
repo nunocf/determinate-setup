@@ -332,6 +332,8 @@ def main() -> None:
     write_or_diff(path, text, args.dry_run)
     if args.dry_run:
         return
+    import index  # docs/start-here.md follows the day's new notes
+    index.refresh()
     picks = sum(1 for m in meetings if m.startswith("- Pick"))
     notify("Work wrap", f"Record for {TODAY} reconciled; {picks} new meeting checklist(s) in inbox.")
     log(f"wrote {path}")

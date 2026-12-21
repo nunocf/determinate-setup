@@ -21,11 +21,14 @@
     };
   brief = command "day-brief" "brief.py";
   wrap = command "day-wrap" "wrap.py";
-  # Read-only on the notebook's files: no devenv shell needed.
-  review = pkgs.writeShellApplication {
-    name = "work-review";
-    text = ''exec ${pkgs.python3}/bin/python3 ${./scripts}/review.py "$@"'';
-  };
+  # Plain file work on the notebook: no devenv shell needed.
+  direct = name: script:
+    pkgs.writeShellApplication {
+      inherit name;
+      text = ''exec ${pkgs.python3}/bin/python3 ${./scripts}/${script} "$@"'';
+    };
+  review = direct "work-review" "review.py";
+  index = direct "work-index" "index.py";
 
   weekdays = hour: minute:
     map (day: {
@@ -51,8 +54,9 @@
     };
   };
 in {
-  # Also runnable by hand: `day-brief`, `day-wrap`; `work-review FROM TO` for a range.
-  home.packages = [brief wrap review];
+  # Also runnable by hand: `day-brief`, `day-wrap`; `work-review FROM TO` for a range; `work-index` for
+  # docs/start-here.md (the wrap refreshes it too).
+  home.packages = [brief wrap review index];
 
   launchd.agents = {
     # Ready before 8:00 in Lisbon and well before 9:00 in Zurich.
