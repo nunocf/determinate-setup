@@ -7,12 +7,14 @@ import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 NOTEBOOK = Path(os.environ.get("WORK_NOTEBOOK", str(Path.home() / "dev" / "myzk")))
 CACHE = NOTEBOOK / ".cache" / "work"
 SPRINT_LIST_ID = "901222537340"
-TODAY = dt.date.today()
+# WORK_TODAY pins the day for tests and dry runs.
+TODAY = dt.date.fromisoformat(os.environ["WORK_TODAY"]) if os.environ.get("WORK_TODAY") else dt.date.today()
 
 
 def log(msg: str) -> None:
@@ -20,7 +22,13 @@ def log(msg: str) -> None:
 
 
 def run(*args: str, check: bool = True, with_stderr: bool = False) -> str:
-    res = subprocess.run(args, cwd=NOTEBOOK, capture_output=True, text=True, check=False)
+    try:
+        res = subprocess.run(args, cwd=NOTEBOOK, capture_output=True, text=True, check=False)
+    except FileNotFoundError:
+        if check:
+            raise SystemExit(f"{args[0]}: not on the PATH")
+        log(f"{args[0]}: not on the PATH; skipped")
+        return ""
     if res.stderr.strip():
         log(f"{args[0]}: {res.stderr.strip()}")
     if check and res.returncode != 0:
@@ -39,6 +47,8 @@ def pull(source: str, base: Path = CACHE) -> list[dict]:
 
 
 def notify(title: str, text: str) -> None:
+    if os.environ.get("WORK_QUIET") or not Path("/usr/bin/osascript").exists():
+        return
     text = text.replace('"', "'")
     subprocess.run(["/usr/bin/osascript", "-e", f'display notification "{text}" with title "{title}"'], check=False)
 
@@ -151,3 +161,27 @@ def nested_checkboxes(body: str, ticked: bool) -> list[str]:
     """Every checkbox line at any depth, ticked or not, without its children."""
     mark = "[xX]" if ticked else " "
     return [line.strip() for line in body.splitlines() if re.match(rf"\s*- \[{mark}\] ", line)]
+
+
+# --- one checkbox per item --------------------------------------------------------------------------------------
+# Only todo.md and the day's `### Open at the end` hold checkboxes. Everywhere else an item is a plain bullet that
+# refers to it, so ticking one copy can never leave a stale one behind.
+
+CHECKBOX = re.compile(r"^(\s*)- \[([ xX])\] ", re.M)
+
+
+def plain(block: str) -> str:
+    """A block with every checkbox turned into a plain bullet."""
+    return CHECKBOX.sub(r"\1- ", block)
+
+
+def write_or_diff(path: Path, new: str, dry_run: bool) -> None:
+    """Write `new` to `path`, or with dry_run print the unified diff and leave the file alone."""
+    import difflib
+    old = path.read_text() if path.exists() else ""
+    if dry_run:
+        rel = path.relative_to(NOTEBOOK) if path.is_relative_to(NOTEBOOK) else path
+        sys.stdout.writelines(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{rel}", f"b/{rel}"))
+        return
+    if new != old:
+        path.write_text(new)

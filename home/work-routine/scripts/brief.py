@@ -1,11 +1,15 @@
 """Morning brief: pull, parity, and the day's Parity, Briefing and Plan in the journal. No model calls.
 
-What needs judgment stays for a session: matching an untracked item to an existing note, the todo sweep, the order
-of the day beyond the fixed one below. The brief lists those as checkboxes instead.
+What needs judgment stays for a session: matching an untracked item to an existing note, the order of the day
+beyond the fixed one below.
+
+One checkbox per item: the brief writes none. Its items refer to `todo.md`, the work notes and the platforms as plain
+bullets ("Next: ..."); the checkboxes live in `todo.md` and in the day's `### Open at the end`.
 """
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
 import re
@@ -13,8 +17,9 @@ import shutil
 import subprocess
 from collections import Counter, defaultdict
 
-from common import (CACHE, NOTEBOOK, SPRINT_LIST_ID, TODAY, checkbox_blocks, ensure_journal, log, note_link, notify,
-                    pull, ref_label, run, section_body, set_section, work_notes)
+from common import (CACHE, NOTEBOOK, SPRINT_LIST_ID, TODAY, checkbox_blocks, ensure_journal, journal_path, log,
+                    note_link, notify, plain, pull, ref_label, run, section_body, set_section, work_notes,
+                    write_or_diff)
 
 PREV = CACHE / "prev"
 MORNING = CACHE / "morning"
@@ -59,8 +64,8 @@ def parity_block(findings: list[dict], counts: dict) -> list[str]:
     for f in findings:
         title = f.get("title") or f.get("ref")
         target = f"[{title}]({f['url']})" if f.get("url") else f"`{f.get('ref') or f.get('note')}`"
-        lines.append(f"- [ ] **{f['finding']}**: {target}")
-        lines.append(f"  - {PARITY_ACTION.get(f['finding'], 'decide')}.")
+        lines.append(f"- **{f['finding']}**: {target}")
+        lines.append(f"  - Next: {PARITY_ACTION.get(f['finding'], 'decide')}.")
     lines.append("- Todo sweep (carry-over, meeting actions) and drop-folder promotion: in a session, on request.")
     return lines
 
@@ -74,7 +79,7 @@ def last_session_block() -> list[str]:
         open_body = section_body(text, "### Open at the end")
         items = checkbox_blocks(open_body, ticked=False)
         lines = [f"From [[{path.stem}|{path.stem}]], open at the end:"]
-        lines += items or ["- Nothing left open."]
+        lines += [plain(b) for b in items] or ["- Nothing left open."]
         others = [b for b in re.split(r"\n(?=\*\*)", open_body) if b.startswith("**Waiting")]
         if others:
             lines += ["", others[0].strip()]
@@ -90,7 +95,9 @@ def todo_block() -> list[str]:
     now = checkbox_blocks(section_body(text, "## Now"), ticked=False)
     waiting = checkbox_blocks(section_body(text, "## Waiting"), ticked=False)
     parked = checkbox_blocks(section_body(text, "## Parked"), ticked=False)
-    lines = ["**Now**", *(now or ["- Nothing."]), "", "**Waiting**", *(waiting or ["- Nothing."]), ""]
+    now, waiting, parked = ([plain(b) for b in x] for x in (now, waiting, parked))
+    lines = ["_Tick these in `todo.md`._", "", "**Now**", *(now or ["- Nothing."]), "",
+             "**Waiting**", *(waiting or ["- Nothing."]), ""]
     if TODAY.weekday() == 0 and parked:
         lines += ["**Parked** (Monday: keep, take back or drop each)", *parked]
     else:
@@ -138,7 +145,7 @@ def my_mrs_block(notes: dict) -> tuple[list[str], dict]:
                              f"{x.get('last_activity_by', '?')} at {x.get('last_activity_at', '?')[:16]}.")
             action = {"changes_pending": "Address the threads.", "approved": "Merge.",
                       "unreviewed": "Request a reviewer or nudge."}.get(state)
-            lines.append(f"  - [ ] {action}" if action else f"  - Waiting since {m['updated'][:10]}.")
+            lines.append(f"  - Next: {action}" if action else f"  - Waiting since {m['updated'][:10]}.")
         lines.append("")
     return lines, groups
 
@@ -150,7 +157,7 @@ def reviews_block(notes: dict) -> tuple[list[str], list[dict]]:
         return ["- None."], []
     lines = []
     for i in sorted(owed, key=lambda i: i["updated"]):
-        lines += [headline(i), *with_note(i, notes), "  - [ ] Review."]
+        lines += [headline(i), *with_note(i, notes), "  - Next: review."]
     return lines, owed
 
 
@@ -179,9 +186,9 @@ def inbox_block() -> list[str]:
     drops = sorted(p for p in found if re.fullmatch(r"[A-Za-z0-9._/-]+", p))
     lines = []
     for f in files:
-        lines.append(f"- [ ] Pick from `inbox/{f.name}` ({f.read_text().count('- [ ]')} items).")
+        lines.append(f"- Pick from `inbox/{f.name}` ({f.read_text().count('- [ ]')} items).")
     for d in drops:
-        lines.append(f"- [ ] Drop-folder proposal: `{d}`.")
+        lines.append(f"- Drop-folder proposal: `{d}`.")
     return lines or ["- Nothing waiting."]
 
 
@@ -191,17 +198,17 @@ def plan_block(mr_groups: dict, owed: list, tasks: list, notes: dict) -> list[st
                         ("unreviewed", "Get a reviewer for")]:
         for m in mr_groups.get(state, []):
             link = note_link(m, notes) or ref_label(m)
-            steps.append((f"**{ref_label(m)}**", [f"   - {link}", f"   - [ ] {verb} {ref_label(m)}."]))
+            steps.append((f"**{ref_label(m)}**", [f"   - {link}", f"   - Next: {verb} {ref_label(m)}."]))
     for i in owed:
         steps.append((f"**{ref_label(i)}**", [f"   - {note_link(i, notes) or i['title']}",
-                                               f"   - [ ] Review {ref_label(i)}."]))
+                                               f"   - Next: review {ref_label(i)}."]))
     for t in sorted(tasks, key=lambda t: t["state"].lower() != "in progress"):
         steps.append((f"**{t['id']}** ({t['state'].lower()})", [f"   - {note_link(t, notes) or t['title']}",
-                                                                 f"   - [ ] Next step on {t['id']}."]))
+                                                                 f"   - Next: the next step on {t['id']}."]))
     todo = NOTEBOOK / "todo.md"
     now = checkbox_blocks(section_body(todo.read_text(), "## Now"), ticked=False) if todo.exists() else []
     if now:
-        steps.append(("**Todo, Now**", ["   " + b.splitlines()[0] for b in now]))
+        steps.append(("**Todo, Now** (tick in `todo.md`)", ["   " + plain(b.splitlines()[0]) for b in now]))
     if not steps:
         return ["- Nothing scheduled from the platforms; pick from the todo list."]
     out = []
@@ -210,27 +217,8 @@ def plan_block(mr_groups: dict, owed: list, tasks: list, notes: dict) -> list[st
     return out
 
 
-def main() -> None:
-    log("morning brief")
-    snapshot(PREV)
-    out = run("work-pull", check=False, with_stderr=True)
-    counts = {"time": f"{dt.datetime.now():%H:%M}", "sources": {}, "failed": []}
-    for m in re.finditer(r"work-pull: (\S+): (\d+) item", out):
-        counts["sources"][m.group(1)] = int(m.group(2))
-    for src in ["clickup-mine", "gitlab-mine", "gitlab-my-mrs", "gitlab-unassigned"]:
-        if src not in counts["sources"]:
-            counts["failed"].append(src)
-            counts["sources"][src] = len(pull(src))
-    snapshot(MORNING)
-    findings = [json.loads(ln) for ln in run("work-parity", check=False).splitlines() if ln.startswith("{")]
-
-    path = ensure_journal()
-    text = path.read_text()
-    if section_body(text, "### Briefing").strip():
-        log("today's briefing is already written; leaving the journal alone")
-        notify("Work brief", "Pull done; today's briefing was already written.")
-        return
-
+def render(text: str, counts: dict, findings: list[dict]) -> tuple[str, dict]:
+    """Today's journal text with Parity, Briefing and Plan written, and a few numbers for the notification."""
     notes = work_notes()
     sprint, tasks = sprint_block(notes)
     mrs, mr_groups = my_mrs_block(notes)
@@ -245,14 +233,58 @@ def main() -> None:
         "**Waiting to be picked** (meeting checklists, drop folders)", *inbox_block(), "",
         "**Unassigned feed** (triage only)", *feed_block(),
     ]
+    # Missing headings go at the end of `## Work`, in this order, not after `## Notes`.
+    for heading in ("### Parity", "### Briefing", "### Plan"):
+        if not re.search(rf"^{heading}[ \t]*$", text, re.M):
+            text = text.replace("\n## Done today", f"\n{heading}\n\n## Done today", 1)
     text = set_section(text, "### Parity", "\n".join(parity_block(findings, counts)))
     text = set_section(text, "### Briefing", "\n".join(briefing))
-    if "### Plan" not in text:
-        text = text.replace("## Done today", "### Plan\n\n## Done today", 1)
     text = set_section(text, "### Plan", "\n".join(plan_block(mr_groups, owed, tasks, notes)))
-    path.write_text(text)
+    return text, {"owed": len(owed)}
 
-    notify("Work brief", f"Journal {TODAY} ready: {len(pull('gitlab-my-mrs'))} MR(s), {len(owed)} review(s) owed, "
+
+def pull_counts(do_pull: bool) -> dict:
+    out = run("work-pull", check=False, with_stderr=True) if do_pull else ""
+    counts = {"time": f"{dt.datetime.now():%H:%M}", "sources": {}, "failed": []}
+    for m in re.finditer(r"work-pull: (\S+): (\d+) item", out):
+        counts["sources"][m.group(1)] = int(m.group(2))
+    for src in ["clickup-mine", "gitlab-mine", "gitlab-my-mrs", "gitlab-unassigned"]:
+        if src not in counts["sources"]:
+            if do_pull:
+                counts["failed"].append(src)
+            counts["sources"][src] = len(pull(src))
+    return counts
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--dry-run", action="store_true", help="print the diff of the notebook's files; write nothing")
+    ap.add_argument("--no-pull", action="store_true", help="use the last pull (implied by --dry-run)")
+    ap.add_argument("--force", action="store_true", help="rewrite today's briefing even if it is already written")
+    args = ap.parse_args()
+    do_pull = not (args.no_pull or args.dry_run)
+
+    log("morning brief")
+    if do_pull:
+        snapshot(PREV)
+    counts = pull_counts(do_pull)
+    if do_pull:
+        snapshot(MORNING)
+    findings = [json.loads(ln) for ln in run("work-parity", check=False).splitlines() if ln.startswith("{")]
+
+    path = journal_path() if args.dry_run else ensure_journal()
+    text = path.read_text() if path.exists() else f"# {TODAY.isoformat()}\n\n## Work\n\n## Done today\n\n## Notes\n"
+    if section_body(text, "### Briefing").strip() and not args.force:
+        log("today's briefing is already written; leaving the journal alone (--force rewrites it)")
+        if not args.dry_run:
+            notify("Work brief", "Pull done; today's briefing was already written.")
+        return
+
+    text, n = render(text, counts, findings)
+    write_or_diff(path, text, args.dry_run)
+    if args.dry_run:
+        return
+    notify("Work brief", f"Journal {TODAY} ready: {len(pull('gitlab-my-mrs'))} MR(s), {n['owed']} review(s) owed, "
                          f"{len(findings)} parity finding(s).")
     log(f"wrote {path}")
 
