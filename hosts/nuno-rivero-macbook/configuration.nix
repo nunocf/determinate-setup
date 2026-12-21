@@ -7,6 +7,9 @@ in {
   determinateNix.customSettings.trusted-users = ["root" primaryUser];
 
   home-manager.users.${primaryUser} = {
+    # The scheduled morning brief and evening wrap of my work notebook.
+    imports = [../../home/work-routine];
+
     # Personal projects and this config keep the personal author and key.
     programs.git.includes =
       map (condition: {

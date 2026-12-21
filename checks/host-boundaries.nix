@@ -17,6 +17,8 @@ in
   assert r.networking.hostName == null;
   assert r.determinateNix.customSettings.trusted-users == ["root" "nunocf"];
   assert p.determinateNix.customSettings.trusted-users == [];
+  assert work.launchd.agents.day-brief.enable && work.launchd.agents.day-wrap.enable;
+  assert !(personal.launchd.agents ? day-brief) && !(personal.launchd.agents ? day-wrap);
   assert !(work.home.activation ? setDefaultBrowser);
   assert !(personal.home.activation ? setDefaultBrowser);
   assert personal.targets.darwin.copyApps.enable && !personal.targets.darwin.linkApps.enable;
