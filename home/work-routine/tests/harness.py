@@ -27,7 +27,7 @@ class NotebookCase(unittest.TestCase):
 
     def run_script(self, script: str, today: str, *args: str) -> str:
         env = {**os.environ, "WORK_NOTEBOOK": str(self.nb), "WORK_TODAY": today, "WORK_QUIET": "1",
-               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin"}
+               "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(self.tmp)}
         res = subprocess.run([sys.executable, str(SCRIPTS / script), *args], env=env, capture_output=True, text=True,
                              check=False)
         self.assertEqual(res.returncode, 0, res.stderr)

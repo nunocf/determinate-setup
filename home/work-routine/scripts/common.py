@@ -157,12 +157,6 @@ def checkbox_blocks(body: str, ticked: bool) -> list[str]:
     return blocks
 
 
-def nested_checkboxes(body: str, ticked: bool) -> list[str]:
-    """Every checkbox line at any depth, ticked or not, without its children."""
-    mark = "[xX]" if ticked else " "
-    return [line.strip() for line in body.splitlines() if re.match(rf"\s*- \[{mark}\] ", line)]
-
-
 # --- one checkbox per item --------------------------------------------------------------------------------------
 # Only todo.md and the day's `### Open at the end` hold checkboxes. Everywhere else an item is a plain bullet that
 # refers to it, so ticking one copy can never leave a stale one behind.
@@ -242,9 +236,22 @@ def same(a: str, b: str) -> bool:
     return bool(links(a) & links(b)) and small >= 2 and overlap >= 0.5
 
 
-def done_marks(text: str) -> list[str]:
-    """Every item marked done anywhere in a note: a ticked checkbox or a `- Done: ` bullet, at any depth."""
-    return [item_text(ln) for ln in text.splitlines() if DONE_PREFIX.match(ln)]
+def done_marks(text: str, ticks_only: bool = False) -> list[str]:
+    """Every item marked done anywhere in a note, at any depth, with its continuation lines: a ticked checkbox, and
+    unless ticks_only a `- Done: ` bullet (a tick an earlier wrap already recorded, or a mark written by hand)."""
+    lines, out = text.splitlines(), []
+    for i, line in enumerate(lines):
+        m = DONE_PREFIX.match(line)
+        if not m or (ticks_only and not re.match(r"\s*- \[[xX]\] ", line)):
+            continue
+        indent = len(line) - len(line.lstrip())
+        block = [line]
+        for nxt in lines[i + 1:]:
+            if not nxt.strip() or nxt.lstrip().startswith("- ") or len(nxt) - len(nxt.lstrip()) <= indent:
+                break
+            block.append(nxt)
+        out.append(item_text("\n".join(block)))
+    return out
 
 
 def is_done(item: str, marks: list[str]) -> bool:
