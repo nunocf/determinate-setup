@@ -18,7 +18,7 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
-from common import (CACHE, CHECKBOX, GROUPS, NOTEBOOK, TODAY, WIKILINK, done_marks, ensure_journal, is_unticked,
+from common import (CACHE, md_files, read_note, CHECKBOX, GROUPS, NOTEBOOK, TODAY, WIKILINK, done_marks, ensure_journal, is_unticked,
                     item_text, journal_path, log, notify, open_groups, pull, ref_label, run, same, section,
                     one_line, section_body, set_section, top_blocks, words, write_or_diff)
 
@@ -149,7 +149,7 @@ def granola_checklists() -> list[str]:
         return ["- Granola: no API key in the keychain (service `granola-api`); skipped."]
     inbox = NOTEBOOK / "inbox"
     inbox.mkdir(exist_ok=True)
-    seen = "\n".join(p.read_text() for d in (inbox, NOTEBOOK / "meetings") if d.exists() for p in d.glob("*.md"))
+    seen = "\n".join(p.read_text() for d in (inbox, NOTEBOOK / "meetings") for p in md_files(d))
     written, cursor = [], None
     try:
         while True:
@@ -261,7 +261,7 @@ def reconcile(text: str, todo: str | None) -> str:
         # A checkbox left open anywhere else in the day is an open item too.
         + [("Mine", ln.strip()) for ln in outside.splitlines() if re.match(r"\s*- \[ \] ", ln)]
         + [("Mine", f"- [ ] Pick from `inbox/{p.name}`, then ask a session to write the meeting note.")
-           for p in sorted((NOTEBOOK / "inbox").glob("*.md")) if (NOTEBOOK / "inbox").exists()]
+           for p in md_files(NOTEBOOK / "inbox")]
     )
     still_open = unique(candidates, done)
 
@@ -313,7 +313,7 @@ def main() -> None:
         run("work-pull", check=False)
     meetings = granola_checklists() if not args.dry_run else ["- (dry run: Granola not read)"]
     path = journal_path() if args.dry_run else ensure_journal()
-    text = path.read_text()
+    text = read_note(path)
     if not section_body(text, "## Done today").strip():
         record = [
             f"_Draft by work-wrap at {dt.datetime.now():%H:%M} from ticks, GitLab, commits and Granola; "
@@ -328,7 +328,7 @@ def main() -> None:
     else:
         log("today's record is already written; reconciling Ticked today and Open at the end only")
     todo_path = NOTEBOOK / "todo.md"
-    text = reconcile(text, todo_path.read_text() if todo_path.exists() else None)
+    text = reconcile(text, read_note(todo_path) or None)
     write_or_diff(path, text, args.dry_run)
     if args.dry_run:
         return

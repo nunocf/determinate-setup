@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from common import NOTEBOOK, frontmatter, plain, section, section_body, top_blocks
+from common import NOTEBOOK, frontmatter, md_files, write_note, plain, section, section_body, top_blocks
 
 DATED = re.compile(r"^- (\d{4}-\d{2}-\d{2})\b")
 URL = re.compile(r"\[([^\]]*)\]\((https://(?:gitlab\.[^/\s)]+/[^\s)]+/-/(?:merge_requests|issues|work_items)/\d+"
@@ -34,7 +34,7 @@ def in_range(day: str, start: dt.date, end: dt.date) -> bool:
 
 def work_logs(start: dt.date, end: dt.date) -> tuple[list[str], dict[str, tuple[str, str]], str]:
     lines, by_ref, text_seen = [], {}, []
-    for path in sorted((NOTEBOOK / "work").glob("*.md")):
+    for path in md_files(NOTEBOOK / "work"):
         text = path.read_text()
         fm = frontmatter(text)
         label = fm.get("label") or fm.get("title") or path.stem
@@ -52,7 +52,7 @@ def work_logs(start: dt.date, end: dt.date) -> tuple[list[str], dict[str, tuple[
 
 def days(start: dt.date, end: dt.date) -> tuple[list[str], str]:
     lines, seen = [], []
-    for path in sorted((NOTEBOOK / "journal").glob("*.md")):
+    for path in md_files(NOTEBOOK / "journal"):
         if not in_range(path.stem, start, end):
             continue
         text = path.read_text()
@@ -111,11 +111,12 @@ def main() -> None:
         sys.stdout.write(text)
         return
     out = args.out if args.out.is_absolute() else NOTEBOOK / args.out
-    if out.exists():
+    if out.exists() or out.is_symlink():
         sys.exit(f"work-review: {out} exists; not overwriting it")
     title = f"Work review {args.start} to {args.end}"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(f'---\ntitle: "{title}"\nlabel: "{title}"\ntags: [doc/reference]\n---\n\n{text}')
+    write_note(out, f'---\ntitle: "{title}"\nlabel: "{title}"\ntags: [doc/reference]\n---\n\n{text}',
+               exclusive=True)
     print(f"wrote {out}")
 
 

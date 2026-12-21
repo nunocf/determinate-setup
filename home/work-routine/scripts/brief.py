@@ -18,7 +18,7 @@ import subprocess
 from collections import Counter, defaultdict
 
 from sweep import sweep
-from common import (CACHE, NOTEBOOK, SPRINT_LIST_ID, TODAY, checkbox_blocks, ensure_journal, journal_path, log,
+from common import (CACHE, md_files, read_note, run_status, NOTEBOOK, SPRINT_LIST_ID, TODAY, checkbox_blocks, ensure_journal, journal_path, log,
                     note_link, notify, one_line, plain, pull, ref_label, run, section_body, set_section, work_notes,
                     write_or_diff)
 
@@ -56,13 +56,15 @@ def with_note(item: dict, notes: dict) -> list[str]:
     return [f"  - Note: {link}"] if link else ["  - No work note yet (parity lists it)."]
 
 
-def parity_block(findings: list[dict], counts: dict) -> list[str]:
+def parity_block(findings: list[dict] | None, counts: dict) -> list[str]:
     lines = [f"- Pull at {counts['time']}: " + ", ".join(f"{n} {s}" for s, n in counts["sources"].items()) + "."]
     if counts["failed"]:
         lines.append(f"- **Pull failed for: {', '.join(counts['failed'])}** (their last good file is used).")
-    if not findings:
+    if findings is None:
+        lines.append("- **work-parity did not run**: parity unknown today.")
+    elif not findings:
         lines.append("- Parity is empty.")
-    for f in findings:
+    for f in findings or []:
         title = f.get("title") or f.get("ref")
         target = f"[{title}]({f['url']})" if f.get("url") else f"`{f.get('ref') or f.get('note')}`"
         lines.append(f"- **{f['finding']}**: {target}")
@@ -73,7 +75,7 @@ def parity_block(findings: list[dict], counts: dict) -> list[str]:
 
 def last_day():
     """The last journal day before today that has a `## Done today`."""
-    days = sorted(p for p in (NOTEBOOK / "journal").glob("*.md") if p.stem < TODAY.isoformat())
+    days = [p for p in md_files(NOTEBOOK / "journal") if p.stem < TODAY.isoformat()]
     return next((p for p in reversed(days) if section_body(p.read_text(), "## Done today").strip()), None)
 
 
@@ -183,7 +185,7 @@ def feed_block() -> list[str]:
 
 
 def inbox_block() -> list[str]:
-    files = sorted((NOTEBOOK / "inbox").glob("*.md")) if (NOTEBOOK / "inbox").exists() else []
+    files = md_files(NOTEBOOK / "inbox")
     # As the zk profile says: find without -L never enters a symlinked folder, -type f drops symlinked files.
     found = subprocess.run(["find", str(NOTEBOOK.parent), "-maxdepth", "5", "-path", "*/.zk-drop/*.md", "-type", "f"],
                            capture_output=True, text=True, check=False).stdout.split()
@@ -273,10 +275,12 @@ def main() -> None:
     counts = pull_counts(do_pull)
     if do_pull:
         snapshot(MORNING)
-    findings = [json.loads(ln) for ln in run("work-parity", check=False).splitlines() if ln.startswith("{")]
+    # Only a clean exit counts: a parity that failed or is missing is not an empty parity.
+    rc, out = run_status("work-parity")
+    findings = [json.loads(ln) for ln in out.splitlines() if ln.startswith("{")] if rc == 0 else None
 
     path = journal_path() if args.dry_run else ensure_journal()
-    text = path.read_text() if path.exists() else f"# {TODAY.isoformat()}\n\n## Work\n\n## Done today\n\n## Notes\n"
+    text = read_note(path) or f"# {TODAY.isoformat()}\n\n## Work\n\n## Done today\n\n## Notes\n"
     if section_body(text, "### Briefing").strip() and not args.force:
         log("today's briefing is already written; leaving the journal alone (--force rewrites it)")
         if not args.dry_run:
@@ -284,7 +288,7 @@ def main() -> None:
         return
 
     todo_path = NOTEBOOK / "todo.md"
-    todo = todo_path.read_text() if todo_path.exists() else None
+    todo = read_note(todo_path) or None
     prev, report = last_day(), None
     if prev is not None and todo is not None:
         todo, report = sweep(prev, todo)
@@ -294,7 +298,7 @@ def main() -> None:
     if args.dry_run:
         return
     notify("Work brief", f"Journal {TODAY} ready: {len(pull('gitlab-my-mrs'))} MR(s), {n['owed']} review(s) owed, "
-                         f"{len(findings)} parity finding(s).")
+                         f"{len(findings or [])} parity finding(s).")
     log(f"wrote {path}")
 
 

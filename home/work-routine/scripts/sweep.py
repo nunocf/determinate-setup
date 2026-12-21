@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from common import (NOTEBOOK, done_marks, is_done, is_unticked, item_text, open_groups, same, section, section_body,
+from common import (NOTEBOOK, md_files, read_note, done_marks, is_done, is_unticked, item_text, open_groups, same, section, section_body,
                     top_blocks)
 
 TODO_SECTIONS = ("## Now", "## Next", "## Waiting", "## Parked")
@@ -39,7 +39,7 @@ def remove(todo: str, block: str) -> str:
 
 def picked(block: str) -> bool:
     m = re.search(r"Pick from `inbox/([^`]+)`", block)
-    return bool(m) and not (NOTEBOOK / "inbox" / m.group(1)).exists()
+    return bool(m) and (NOTEBOOK / "inbox" / m.group(1)) not in md_files(NOTEBOOK / "inbox")
 
 
 def as_todo(block: str, day: str) -> str:
@@ -57,7 +57,7 @@ def as_todo(block: str, day: str) -> str:
 
 
 def sweep(prev: Path, todo: str) -> tuple[str, dict[str, list[str]]]:
-    text = prev.read_text()
+    text = read_note(prev)
     day = prev.stem
     # A tick in todo.md is as good as a tick in the journal.
     marks = done_marks(text) + [item_text(b) for b in todo_items(todo) if re.match(r"- \[[xX]\] ", b)]

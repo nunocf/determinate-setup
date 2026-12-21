@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import re
 
-from common import NOTEBOOK, frontmatter, write_or_diff
+from common import NOTEBOOK, frontmatter, md_files, write_or_diff
 
 INDEX = NOTEBOOK / "docs" / "start-here.md"
 # (area, tags): the first area with a tag in common wins. Order matters: a review lesson about sandboxes is process,
@@ -37,7 +37,7 @@ def area_of(tags: set[str]) -> str:
 def entries() -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = {}
     for folder, kind in (("docs", "Documents"), ("notes", "Zettels")):
-        for path in sorted((NOTEBOOK / folder).glob("*.md")):
+        for path in md_files(NOTEBOOK / folder):
             if path == INDEX:
                 continue
             fm = frontmatter(path.read_text())

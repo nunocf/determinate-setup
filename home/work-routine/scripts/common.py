@@ -21,19 +21,63 @@ def log(msg: str) -> None:
     print(f"[{dt.datetime.now():%H:%M:%S}] {msg}", flush=True)
 
 
-def run(*args: str, check: bool = True, with_stderr: bool = False) -> str:
+def run_status(*args: str, with_stderr: bool = False) -> tuple[int, str]:
+    """Exit code and output; 127 when the command is not on the PATH."""
     try:
         res = subprocess.run(args, cwd=NOTEBOOK, capture_output=True, text=True, check=False)
     except FileNotFoundError:
-        if check:
-            raise SystemExit(f"{args[0]}: not on the PATH")
-        log(f"{args[0]}: not on the PATH; skipped")
-        return ""
+        log(f"{args[0]}: not on the PATH")
+        return 127, ""
     if res.stderr.strip():
         log(f"{args[0]}: {res.stderr.strip()}")
-    if check and res.returncode != 0:
-        raise SystemExit(f"{' '.join(args)} exited {res.returncode}")
-    return res.stdout + (res.stderr if with_stderr else "")
+    return res.returncode, res.stdout + (res.stderr if with_stderr else "")
+
+
+def run(*args: str, check: bool = True, with_stderr: bool = False) -> str:
+    rc, out = run_status(*args, with_stderr=with_stderr)
+    if check and rc != 0:
+        raise SystemExit(f"{' '.join(args)} exited {rc}")
+    return out
+
+
+# --- files a jailed session can write ------------------------------------------------------------------------------
+# The coordinator jail writes journal/, docs/, notes/, work/ and inbox/. These scripts run on the host, so they never
+# follow a symlink there, read only plainly named regular files, and write without following a link.
+
+SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.md")
+
+
+def no_links(path: Path) -> bool:
+    """No symlink on the way from the notebook down to `path` (the notebook itself may be one)."""
+    p = path
+    while p != NOTEBOOK and NOTEBOOK in p.parents:
+        if p.is_symlink():
+            return False
+        p = p.parent
+    return True
+
+
+def md_files(folder: Path) -> list[Path]:
+    """The notebook folder's plainly named regular .md files; links and odd names are skipped."""
+    if not folder.is_dir() or not no_links(folder):
+        return []
+    return sorted(p for p in folder.iterdir()
+                  if SAFE_NAME.fullmatch(p.name) and not p.is_symlink() and p.is_file())
+
+
+def read_note(path: Path) -> str:
+    if not no_links(path):
+        raise SystemExit(f"{path}: a symlink on the way; not reading it")
+    return path.read_text() if path.exists() else ""
+
+
+def write_note(path: Path, text: str, exclusive: bool = False) -> None:
+    """Write without following a symlink; with exclusive, only a new file."""
+    if not no_links(path.parent) or path.is_symlink():
+        raise SystemExit(f"{path}: a symlink on the way; not writing it")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | (os.O_EXCL if exclusive else os.O_TRUNC)
+    with os.fdopen(os.open(path, flags, 0o644), "w") as f:
+        f.write(text)
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -78,7 +122,7 @@ def frontmatter(text: str) -> dict:
 def work_notes() -> dict[str, tuple[str, str]]:
     """ref -> (stem, short title) for every open work note."""
     notes = {}
-    for path in sorted((NOTEBOOK / "work").glob("*.md")):
+    for path in md_files(NOTEBOOK / "work"):
         fm = frontmatter(path.read_text())
         if "work/open" not in fm.get("tags", ""):
             continue
@@ -172,13 +216,13 @@ def plain(block: str) -> str:
 def write_or_diff(path: Path, new: str, dry_run: bool) -> None:
     """Write `new` to `path`, or with dry_run print the unified diff and leave the file alone."""
     import difflib
-    old = path.read_text() if path.exists() else ""
+    old = read_note(path)
     if dry_run:
         rel = path.relative_to(NOTEBOOK) if path.is_relative_to(NOTEBOOK) else path
         sys.stdout.writelines(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{rel}", f"b/{rel}"))
         return
     if new != old:
-        path.write_text(new)
+        write_note(path, new)
 
 
 # --- matching one item across its copies --------------------------------------------------------------------------
