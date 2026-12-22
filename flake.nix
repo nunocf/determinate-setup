@@ -62,6 +62,7 @@
     in
       (import ./checks/treesitter-injections.nix {inherit pkgs;})
       // {lint = import ./checks/lint.nix {inherit pkgs;};}
+      // {work-routine = import ./checks/work-routine.nix {inherit pkgs;};}
       // lib.concatMapAttrs (name: host: let
         hm = self.darwinConfigurations.${name}.config.home-manager.users.${host.primaryUser};
       in {
